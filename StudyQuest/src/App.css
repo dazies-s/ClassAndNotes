@@ -1,0 +1,412 @@
+/* Main layout container */
+.app-main {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.view-card {
+  background-color: var(--bg-card);
+  padding: 2rem;
+  border-radius: 12px;
+}
+
+.view-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.muted-text {
+  color: var(--color-grey);
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background-color: var(--bg-nav);
+  border-bottom: 2px solid var(--color-darkblue);
+}
+
+.navbar-title {
+  color: var(--color-white);
+  margin: 0;
+}
+
+.nav-btn {
+  margin: 0 4px;
+  padding: 8px 14px;
+  background-color: transparent;
+  color: var(--color-white);
+  border: 1px solid var(--color-grey);
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: normal;
+}
+
+.nav-btn--active {
+  background-color: var(--color-purple);
+  font-weight: bold;
+}
+
+.coin-badge {
+  background-color: var(--bg-card);
+  padding: 6px 14px;
+  border-radius: 20px;
+  color: var(--color-gold);
+  border: 1px solid var(--color-gold);
+  font-weight: bold;
+}
+
+/* Shared buttons */
+.btn {
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.btn--lg {
+  padding: 12px 20px;
+  border-radius: 8px;
+}
+
+.btn--md {
+  padding: 10px 16px;
+}
+
+.btn--sm {
+  padding: 6px 12px;
+  font-weight: normal;
+}
+
+.btn--green {
+  background-color: var(--color-green);
+  color: #fff;
+}
+
+.btn--purple {
+  background-color: var(--color-purple);
+  color: #fff;
+}
+
+.btn--blue {
+  background-color: var(--color-blue);
+  color: #fff;
+}
+
+.btn--red {
+  background-color: var(--color-red);
+  color: #fff;
+}
+
+.btn--orange {
+  background-color: var(--color-orange);
+  color: #000;
+  padding: 8px 16px;
+}
+
+.btn--grey {
+  background-color: var(--color-grey);
+  color: #000;
+  font-weight: normal;
+}
+
+/* Dashboard */
+.stats-row {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.stat-box {
+  background-color: var(--bg-darkblue);
+  padding: 1rem;
+  border-radius: 8px;
+  flex: 1;
+}
+
+.stat-box--streak {
+  border-left: 4px solid var(--color-orange);
+}
+
+.stat-box--coins {
+  border-left: 4px solid var(--color-gold);
+}
+
+.stat-label {
+  color: var(--color-grey);
+  margin: 0;
+}
+
+.actions-row {
+  margin-top: 2rem;
+  display: flex;
+  gap: 1rem;
+}
+
+/* Game view */
+.choices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 1.5rem 0;
+}
+
+.choice-btn {
+  padding: 12px;
+  background-color: var(--bg-darkblue);
+  color: #fff;
+  border: 1px solid var(--color-grey);
+  border-radius: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice-btn--selected {
+  border: 2px solid var(--color-purple);
+}
+
+/* Profile & Study sets */
+.profile-header {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.avatar-badge {
+  font-size: 3rem;
+  background-color: var(--bg-darkblue);
+  padding: 20px;
+  border-radius: 50%;
+}
+
+.equipped-text {
+  color: var(--color-gold);
+}
+
+.progress-heading {
+  margin-top: 2rem;
+}
+
+.progress-card {
+  margin-bottom: 1rem;
+  background-color: var(--bg-darkblue);
+  padding: 1rem;
+  border-radius: 8px;
+}
+
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.mastery-text {
+  color: var(--color-green);
+}
+
+.sets-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.set-card {
+  background-color: var(--bg-darkblue);
+  padding: 1.5rem;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.set-meta {
+  color: var(--color-grey);
+  margin: 0;
+}
+
+.set-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Shop view */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.shop-card {
+  background-color: var(--bg-darkblue);
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-grey);
+  text-align: center;
+}
+
+.shop-price {
+  color: var(--color-gold);
+  font-weight: bold;
+}
+
+/* Back button spacing in form views */
+.back-btn {
+  margin-bottom: 1rem;
+}
+/* Study set form view */
+.form-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.set-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-label {
+  color: var(--color-white);
+  font-weight: bold;
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--bg-darkblue);
+  color: var(--color-white);
+  border: 1px solid var(--color-grey);
+  border-radius: 6px;
+}
+
+.form-input:focus {
+  outline: 2px solid var(--color-purple);
+  border-color: var(--color-purple);
+}
+
+.questions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.questions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.question-card {
+  background-color: var(--bg-darkblue);
+  padding: 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-darkblue);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.question-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.question-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.question-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.question-preview-box {
+  background-color: var(--bg-card);
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--color-purple);
+  color: var(--color-grey);
+}
+
+.preview-divider {
+  margin: 0 0.5rem;
+  color: var(--color-purple);
+}
+
+.status-pill {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: bold;
+}
+
+.status-pill--ready {
+  color: var(--color-green);
+  border: 1px solid var(--color-green);
+}
+
+.status-pill--draft {
+  color: var(--color-orange);
+  border: 1px solid var(--color-orange);
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.error-banner {
+  background-color: var(--bg-darkblue);
+  color: var(--color-red);
+  border-left: 4px solid var(--color-red);
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Profile avatar and border showcase */
+.avatar-showcase {
+  background-color: var(--bg-darkblue);
+  border: 2px solid var(--color-gold);
+  border-radius: 12px;
+  padding: 1.25rem 1.75rem;
+  text-align: center;
+  min-width: 180px;
+}
+
+.avatar-badge {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--color-white);
+  background-color: var(--bg-card);
+  border: 1px solid var(--color-purple);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}

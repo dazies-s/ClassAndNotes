@@ -1,0 +1,30 @@
+{
+  "username": "Scholar",
+  "streak": 4,
+  "coins": 75,
+  "equippedAvatar": "Cool Glasses",
+  "equippedBorder": "Golden Border",
+  "inventory": [
+    {
+      "id": "starter-avatar",
+      "name": "Wizard Hat",
+      "category": "Avatar"
+    },
+    {
+      "id": "starter-border",
+      "name": "Bronze Frame",
+      "category": "Border"
+    },
+    {
+      "id": 1,
+      "name": "Cool Glasses",
+      "category": "Avatar"
+    },
+    {
+      "id": 3,
+      "name": "Golden Border",
+      "category": "Border",
+      "color": "var(--color-gold)"
+    }
+  ]
+}

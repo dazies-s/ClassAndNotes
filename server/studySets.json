@@ -1,0 +1,76 @@
+[
+  {
+    "id": "1",
+    "title": "Data Structures Basics",
+    "category": "Computer Science",
+    "progress": 40,
+    "questions": [
+      {
+        "id": "q-1",
+        "question": "Which data structure follows LIFO order?",
+        "answer": "Stack",
+        "choices": [
+          "Stack",
+          "Queue",
+          "Tree"
+        ]
+      },
+      {
+        "id": "q-2",
+        "question": "Which data structure follows FIFO order?",
+        "answer": "Queue",
+        "choices": [
+          "Stack",
+          "Queue",
+          "Graph"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "2",
+    "title": "Relational Databases",
+    "category": "Computer Science",
+    "progress": 100,
+    "questions": [
+      {
+        "id": "q-3",
+        "question": "What uniquely identifies each row in a table?",
+        "answer": "Primary Key",
+        "choices": [
+          "Primary Key",
+          "Foreign Key",
+          "Index"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "feb65501-dfd5-4778-b376-a1f3ef944552",
+    "title": "numbers",
+    "category": "numbers",
+    "progress": 100,
+    "questions": [
+      {
+        "id": "q-1796129297805-yxdcr",
+        "question": "1",
+        "answer": "1"
+      },
+      {
+        "id": "q-1796129311902-msc3e",
+        "question": "2",
+        "answer": "2"
+      },
+      {
+        "id": "q-1796129316469-r2ig2",
+        "question": "3",
+        "answer": "3"
+      },
+      {
+        "id": "q-1796129319785-mult6",
+        "question": "4",
+        "answer": "4"
+      }
+    ]
+  }
+]
