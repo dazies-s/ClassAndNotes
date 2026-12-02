@@ -1,7 +1,8 @@
-// StudySetsView lists all study sets and triggers study, edit, delete, or create actions
+// StudySetsView lists all study sets and triggers study, match, edit, delete, or create actions
 export default function StudySetsView({
     studySets,
     onStudySet,
+    onMatchSet,
     onEditSet,
     onDeleteSet,
     onSelectView
@@ -40,6 +41,14 @@ export default function StudySetsView({
                                 className="btn btn--sm btn--blue"
                             >
                                 Study
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => onMatchSet(set)}
+                                className="btn btn--sm btn--amber"
+                            >
+                                Match Cards
                             </button>
 
                             <button

@@ -1,3 +1,5 @@
+import StreakCard from './StreakCard';
+
 // DashboardView receives profile and study set data and event handler props from App
 export default function DashboardView({
   profile,
@@ -15,12 +17,10 @@ export default function DashboardView({
       </p>
 
       <div className="stats-row">
-        <div className="stat-box stat-box--streak">
-          <h3>🔥 {profile.streak} Days</h3>
-          <p className="stat-label">
-            Day Streak
-          </p>
-        </div>
+        <StreakCard
+          streak={profile.streak}
+          lastActiveDate={profile.lastActiveDate}
+        />
 
         <div className="stat-box stat-box--coins">
           <h3>🪙 {profile.coins}</h3>
@@ -34,7 +34,8 @@ export default function DashboardView({
         Study Set Progress
       </h3>
 
-      {/* Clicking a study set launches directly into the game for that set */}
+      {/* Clicking a study set launches directly 
+      into the game for that set */}
       {sets.length === 0 ? (
         <p className="muted-text">
           No study sets available yet. Create a set in Study Sets to start playing.

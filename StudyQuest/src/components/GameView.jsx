@@ -1,9 +1,73 @@
 import { useEffect, useState } from 'react';
 
+// Shuffles an array using a comparator with if / else so answer order varies.
+function shuffleChoices(items) {
+    const copy = items.slice();
+    copy.sort(() => {
+        const r = Math.random();
+        if (r < 0.5) {
+            return -1;
+        }
+        return 1;
+    });
+    return copy;
+}
+
+// Builds up to 4 answer choices for currentQ using existing study set answers
+// as wrong answer options instead of a fixed fallback.
+function buildRandomizedChoices(currentQ, selectedSet, studySets) {
+    if (!currentQ) {
+        return [];
+    }
+
+    const options = [];
+    const correctAnswer = String(currentQ.answer || '').trim();
+    if (correctAnswer) {
+        options.push(correctAnswer);
+    }
+
+    // Pull wrong answer choices from other questions in the current study set first.
+    if (selectedSet && Array.isArray(selectedSet.questions)) {
+        selectedSet.questions.forEach(q => {
+            if (options.length >= 4) {
+                return;
+            }
+            const candidate = String(q.answer || '').trim();
+            if (candidate && !options.includes(candidate)) {
+                options.push(candidate);
+            }
+        });
+    }
+
+    // If fewer than 4 choices exist, pull additional answers from other study sets.
+    if (Array.isArray(studySets)) {
+        studySets.forEach(setItem => {
+            if (options.length >= 4) {
+                return;
+            }
+            if (!setItem || !Array.isArray(setItem.questions)) {
+                return;
+            }
+            setItem.questions.forEach(q => {
+                if (options.length >= 4) {
+                    return;
+                }
+                const candidate = String(q.answer || '').trim();
+                if (candidate && !options.includes(candidate)) {
+                    options.push(candidate);
+                }
+            });
+        });
+    }
+
+    return shuffleChoices(options);
+}
+
 // GameView manages choice selection, tracks correct answers for progress,
 // and delegates coin, progress, and question updates to App.jsx.
 export default function GameView({
     selectedSet,
+    studySets,
     questionIndex,
     onNextQuestion,
     onFinishGame,
@@ -17,13 +81,33 @@ export default function GameView({
     // Tracks how many questions were answered correctly in this study session.
     const [correctCount, setCorrectCount] = useState(0);
 
+    // Tracks the randomized list of up to 4 choices for the active question.
+    const [choices, setChoices] = useState([]);
+
+    let selectedSetId = null;
+    if (selectedSet) {
+        selectedSetId = selectedSet.id;
+    }
+
     // Resets session score when switching to a different study set.
     useEffect(() => {
         setCorrectCount(0);
         setSelectedAnswer('');
-    }, [selectedSet?.id]);
+    }, [selectedSetId]);
 
-    if (!selectedSet || selectedSet.questions.length === 0) {
+    let currentQ = null;
+    if (selectedSet && Array.isArray(selectedSet.questions) && selectedSet.questions[questionIndex]) {
+        currentQ = selectedSet.questions[questionIndex];
+    }
+
+    // Rebuilds and randomizes the choices whenever the active question changes.
+    useEffect(() => {
+        const nextChoices = buildRandomizedChoices(currentQ, selectedSet, studySets);
+        setChoices(nextChoices);
+        setSelectedAnswer('');
+    }, [currentQ, selectedSet, studySets]);
+
+    if (!selectedSet || selectedSet.questions.length === 0 || !currentQ) {
         return (
             <div className="view-card">
                 <h2>🎮 Study Game Arena</h2>
@@ -42,12 +126,17 @@ export default function GameView({
     }
 
     const totalQuestions = selectedSet.questions.length;
-    const currentQ = selectedSet.questions[questionIndex];
-    const choices = currentQ.choices || [
-        currentQ.answer,
-        'Basic Sorting Technique'
-    ];
     const hasMoreQuestions = questionIndex + 1 < totalQuestions;
+
+    let displayProgress = 0;
+    if (typeof selectedSet.progress === 'number') {
+        displayProgress = selectedSet.progress;
+    }
+
+    let submitLabel = 'Submit & Finish';
+    if (hasMoreQuestions) {
+        submitLabel = 'Submit & Next Question';
+    }
 
     // Checks the selected choice, awards coins when right, updates mastery progress,
     // and advances to the next question or finishes the set.
@@ -58,7 +147,10 @@ export default function GameView({
         }
 
         const isCorrect = selectedAnswer === currentQ.answer;
-        const nextCorrectCount = isCorrect ? correctCount + 1 : correctCount;
+        let nextCorrectCount = correctCount;
+        if (isCorrect) {
+            nextCorrectCount = correctCount + 1;
+        }
 
         if (isCorrect) {
             setCorrectCount(nextCorrectCount);
@@ -73,7 +165,11 @@ export default function GameView({
         // Calculate mastery percentage from correct answers so far and keep the
         // highest progress reached on this set so re-playing doesn't wipe it out.
         const computedProgress = (nextCorrectCount / totalQuestions) * 100;
-        const nextProgress = Math.max(selectedSet.progress || 0, computedProgress);
+        let existingProgress = 0;
+        if (typeof selectedSet.progress === 'number') {
+            existingProgress = selectedSet.progress;
+        }
+        const nextProgress = Math.max(existingProgress, computedProgress);
 
         if (onUpdateProgress) {
             await onUpdateProgress(selectedSet.id, nextProgress);
@@ -97,21 +193,27 @@ export default function GameView({
                 Question {questionIndex + 1} of {totalQuestions}: {currentQ.question}
             </p>
             <p className="muted-text">
-                Mastery Progress: {selectedSet.progress ?? 0}%
+                Mastery Progress: {displayProgress}%
             </p>
 
             <div className="choices-list">
-                {choices.map((choice, idx) => (
-                    <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setSelectedAnswer(choice)}
-                        className={`choice-btn ${selectedAnswer === choice ? 'choice-btn--selected' : ''
-                            }`}
-                    >
-                        {choice}
-                    </button>
-                ))}
+                {choices.map((choice, idx) => {
+                    let buttonClass = 'choice-btn';
+                    if (selectedAnswer === choice) {
+                        buttonClass = 'choice-btn choice-btn--selected';
+                    }
+
+                    return (
+                        <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setSelectedAnswer(choice)}
+                            className={buttonClass}
+                        >
+                            {choice}
+                        </button>
+                    );
+                })}
             </div>
 
             <button
@@ -119,7 +221,7 @@ export default function GameView({
                 onClick={handleSubmitAnswer}
                 className="btn btn--md btn--green"
             >
-                {hasMoreQuestions ? 'Submit & Next Question' : 'Submit & Finish'}
+                {submitLabel}
             </button>
         </div>
     );

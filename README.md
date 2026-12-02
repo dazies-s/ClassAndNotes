@@ -141,7 +141,7 @@ To function properly, the application will need to store and manage the followin
 ### 7 Core Interactive Views
 1. **Dashboard (`dashboard`)**: Home view displaying user streak, coin balance, and quick navigation actions.
 2. **Study Sets (`studySets`)**: Displays saved study sets with category indicators, completion progress, and options to study, edit, or delete sets.
-3. **Game Arena (`game`)**: Interactive study mode where answering flashcard questions rewards players with gold coins.
+3. **Card Matching (`match`)**: Interactive study mode where answering flashcard questions rewards players with gold coins.
 4. **Cosmetic Shop (`shop`)**: Virtual catalog where players spend coins on custom avatar accessories and borders.
 5. **Profile & Showcase (`profile`)**: Displays player stats, active cosmetics, and subject mastery percentages.
 6. **Create Set (`createSet`)**: Form interface for creating new flashcard study sets.

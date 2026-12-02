@@ -1,32 +1,29 @@
 import { useEffect, useState } from 'react';
 import './App.css';
 import Navbar from './components/Navbar';
+import WelcomeView from './components/WelcomeView';
+import StreakTracker from './components/StreakTracker';
 import DashboardView from './components/DashboardView';
 import StudySetsView from './components/StudySetsView';
 import SetFormView from './components/SetFormView';
 import GameView from './components/GameView';
+import MatchGameView from './components/MatchGameView';
 import ShopView from './components/ShopView';
 import InventoryView from './components/InventoryView';
 import ProfileView from './components/ProfileView';
 import { shopItems } from './data/mockData';
 
-// App renders the StudyQuest interface in the browser and communicates with
-// the Express backend so changes persist to JSON files across refreshes.
+// App holds shared state and communicates with Express + PostgreSQL via /api routes.
 export default function App() {
-  // Tracks which screen/view is currently active.
-  const [activeView, setActiveView] = useState('dashboard');
+  // Tracks the active view ('welcome' until a user logs in or creates an account).
+  const [activeView, setActiveView] = useState('welcome');
 
-  // Holds study sets and profile data in React state during the session.
-  // Refreshing the browser resets useState, so initial data comes from the backend.
+  // Tracks the signed-in user's ID; null means no user is signed in yet.
+  const [userId, setUserId] = useState(null);
+
+  // Holds the signed-in user's profile and study sets in React state.
+  const [profile, setProfile] = useState(null);
   const [studySets, setStudySets] = useState([]);
-  const [profile, setProfile] = useState({
-    username: 'Scholar',
-    streak: 0,
-    coins: 0,
-    equippedAvatar: 'Wizard Hat',
-    equippedBorder: 'Bronze Frame',
-    inventory: []
-  });
 
   // Tracks the active study set, the set being edited, and current question index.
   const [selectedSetId, setSelectedSetId] = useState(null);
@@ -34,60 +31,113 @@ export default function App() {
   const [questionIndex, setQuestionIndex] = useState(0);
 
   // Tracks loading state and any request error messages.
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Loads study sets and profile from Express on initial mount via /api routes.
+  // Fetches the signed-in user's profile and study sets whenever userId changes.
   useEffect(() => {
-    async function loadInitialData() {
+    if (!userId) {
+      setProfile(null);
+      setStudySets([]);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadUserData() {
+      setLoading(true);
       try {
-        const [setsRes, profileRes] = await Promise.all([
-          fetch('/api/study-sets'),
-          fetch('/api/profile')
+        const [profileRes, setsRes] = await Promise.all([
+          fetch(`/api/profile/${userId}`, { signal: controller.signal }),
+          fetch(`/api/study-sets?userId=${userId}`, { signal: controller.signal })
         ]);
 
         // Check response.ok because fetch() does not reject on 4xx or 5xx responses.
-        if (!setsRes.ok) throw new Error('Unable to load study sets');
         if (!profileRes.ok) throw new Error('Unable to load profile');
+        if (!setsRes.ok) throw new Error('Unable to load study sets');
 
-        const setsData = await setsRes.json();
         const profileData = await profileRes.json();
+        const setsData = await setsRes.json();
 
-        setStudySets(setsData);
         setProfile(profileData);
+        setStudySets(setsData);
+        setSelectedSetId(null);
+        setEditingSet(null);
+        setQuestionIndex(0);
+        setActiveView('dashboard');
         setError('');
       } catch (err) {
-        setError(err.message);
+        if (err.name !== 'AbortError') {
+          setError(err.message);
+        }
       } finally {
         setLoading(false);
       }
     }
 
-    loadInitialData();
-  }, []);
+    loadUserData();
 
-  // Matches the currently selected study set ID against studySets in state.
-  const selectedSet =
-    studySets.find(set => String(set.id) === String(selectedSetId)) || null;
+    return () => {
+      controller.abort();
+    };
+  }, [userId]);
 
-  // Creates a new study set (POST) or updates an existing set (PUT) on the backend.
+  // Sets the active userId when WelcomeView completes login or account creation.
+  function handleAuthenticated(userProfile) {
+    setProfile(userProfile);
+    setUserId(userProfile.id);
+  }
+
+  // Logs out by clearing userId and returning to WelcomeView.
+  function handleLogout() {
+    setUserId(null);
+    setProfile(null);
+    setStudySets([]);
+    setSelectedSetId(null);
+    setEditingSet(null);
+    setQuestionIndex(0);
+    setError('');
+    setActiveView('welcome');
+  }
+
+  // Finds the currently selected study set in state by comparing string IDs.
+  let selectedSet = null;
+  const foundSet = studySets.find(set => String(set.id) === String(selectedSetId));
+  if (foundSet) {
+    selectedSet = foundSet;
+  }
+
+  // Creates a new study set for userId (POST) or updates an existing set (PUT).
   async function handleSaveSet(setData, isEditing) {
+    if (!userId) return;
+
     try {
-      const url = isEditing
-        ? `/api/study-sets/${setData.id}`
-        : '/api/study-sets';
-      const method = isEditing ? 'PUT' : 'POST';
+      let url = '/api/study-sets';
+      let method = 'POST';
+      let payload = {
+        ...setData,
+        userId
+      };
+
+      if (isEditing) {
+        url = `/api/study-sets/${setData.id}`;
+        method = 'PUT';
+        payload = setData;
+      }
 
       const response = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(setData)
+        body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
-        throw new Error(
-          isEditing ? 'Could not update study set' : 'Could not create study set'
-        );
+        if (isEditing) {
+          throw new Error('Could not update study set');
+        } else {
+          throw new Error('Could not create study set');
+        }
       }
 
       // Update React state only after the server confirms the change succeeded.
@@ -95,7 +145,12 @@ export default function App() {
 
       if (isEditing) {
         setStudySets(prev =>
-          prev.map(item => (item.id === savedSet.id ? savedSet : item))
+          prev.map(item => {
+            if (item.id === savedSet.id) {
+              return savedSet;
+            }
+            return item;
+          })
         );
       } else {
         setStudySets(prev => [...prev, savedSet]);
@@ -133,7 +188,12 @@ export default function App() {
 
       const updatedSet = await response.json();
       setStudySets(prev =>
-        prev.map(item => (item.id === updatedSet.id ? updatedSet : item))
+        prev.map(item => {
+          if (item.id === updatedSet.id) {
+            return updatedSet;
+          }
+          return item;
+        })
       );
       setError('');
     } catch (err) {
@@ -161,28 +221,46 @@ export default function App() {
     }
   }
 
-  // Sends PATCH to /api/profile to add earned coins and persist them on disk.
+  // Sends PATCH to /api/profile/:userId and updates local profile state.
+  async function patchUserProfile(updates) {
+    if (!userId) return null;
+
+    const response = await fetch(`/api/profile/${userId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+
+    if (!response.ok) throw new Error('Could not update profile');
+
+    const updatedProfile = await response.json();
+    setProfile(updatedProfile);
+    return updatedProfile;
+  }
+
+  // Sends PATCH to /api/profile/:userId to add earned coins for the active user.
   async function handleEarnCoins(amount) {
+    if (!profile) return;
+
     try {
-      const response = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ coins: profile.coins + amount })
-      });
-
-      if (!response.ok) throw new Error('Could not update coins');
-
-      const updatedProfile = await response.json();
-      setProfile(updatedProfile);
+      await patchUserProfile({ coins: profile.coins + amount });
       setError('');
     } catch (err) {
       setError(err.message);
     }
   }
 
-  // Sends PATCH to /api/profile to equip an item already owned in inventory.
+  // Sends PATCH to /api/profile/:userId to equip an item already owned in inventory.
   async function handleEquipItem(item) {
-    const category = (item.category || item.type || '').toLowerCase();
+    if (!profile) return;
+
+    let rawCategory = '';
+    if (item.category) {
+      rawCategory = item.category;
+    } else if (item.type) {
+      rawCategory = item.type;
+    }
+    const category = rawCategory.toLowerCase();
     const updates = {};
 
     if (category === 'avatar') {
@@ -192,16 +270,7 @@ export default function App() {
     }
 
     try {
-      const response = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates)
-      });
-
-      if (!response.ok) throw new Error('Could not equip item');
-
-      const updatedProfile = await response.json();
-      setProfile(updatedProfile);
+      await patchUserProfile(updates);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -210,9 +279,13 @@ export default function App() {
 
   // Checks coin balance, adds the item to inventory, deducts coins, and equips it.
   async function handleBuyItem(item) {
-    const currentInventory = Array.isArray(profile.inventory)
-      ? profile.inventory
-      : [];
+    if (!profile) return;
+
+    let currentInventory = [];
+    if (Array.isArray(profile.inventory)) {
+      currentInventory = profile.inventory;
+    }
+
     const alreadyOwned = currentInventory.some(
       owned => owned.name === item.name
     );
@@ -228,11 +301,23 @@ export default function App() {
       return;
     }
 
-    const category = (item.category || item.type || '').toLowerCase();
+    let itemId = crypto.randomUUID();
+    if (item.id !== undefined && item.id !== null) {
+      itemId = item.id;
+    }
+
+    let itemCategory = 'Item';
+    if (item.category) {
+      itemCategory = item.category;
+    } else if (item.type) {
+      itemCategory = item.type;
+    }
+
+    const category = itemCategory.toLowerCase();
     const nextItem = {
-      id: item.id ?? `item-${Date.now()}`,
+      id: itemId,
       name: item.name,
-      category: item.category || item.type || 'Item',
+      category: itemCategory,
       color: item.color
     };
 
@@ -248,16 +333,7 @@ export default function App() {
     }
 
     try {
-      const response = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates)
-      });
-
-      if (!response.ok) throw new Error('Could not complete purchase');
-
-      const updatedProfile = await response.json();
-      setProfile(updatedProfile);
+      await patchUserProfile(updates);
       setError('');
       alert(`Purchased ${item.name}!`);
     } catch (err) {
@@ -270,6 +346,12 @@ export default function App() {
     setSelectedSetId(set.id);
     setQuestionIndex(0);
     setActiveView('game');
+  }
+
+  // Starts the matching card game for the selected study set.
+  function handleStartMatch(set) {
+    setSelectedSetId(set.id);
+    setActiveView('matchGame');
   }
 
   // Opens the edit form for the selected study set.
@@ -287,12 +369,33 @@ export default function App() {
     setActiveView('game');
   }
 
+  let currentCoins = 0;
+  let currentUsername = '';
+  if (profile) {
+    currentCoins = profile.coins;
+    currentUsername = profile.username;
+  }
+
+  const showWelcome = !loading && (!profile || activeView === 'welcome');
+  const showAuthenticatedViews = !loading && profile && activeView !== 'welcome';
+
   return (
     <div className="app-shell">
+      {/* Syncs the signed-in user's daily login streak once loaded. */}
+      {profile && (
+        <StreakTracker
+          profile={profile}
+          loading={loading}
+          onProfileSynced={setProfile}
+        />
+      )}
+
       <Navbar
         activeView={activeView}
         onSelectView={setActiveView}
-        coins={profile.coins}
+        coins={currentCoins}
+        username={currentUsername}
+        onLogout={handleLogout}
       />
 
       <main className="main-content">
@@ -303,18 +406,27 @@ export default function App() {
           </p>
         )}
 
-        {/* Shows a loading message until initial GET requests complete. */}
-        {loading ? (
+        {/* Shows a loading message while fetching user data. */}
+        {loading && (
           <div className="view-card">
             <p className="muted-text">Loading StudyQuest data...</p>
           </div>
-        ) : (
+        )}
+
+        {/* Gates behind WelcomeView until a user logs in or creates an account. */}
+        {showWelcome && (
+          <WelcomeView onAuthenticated={handleAuthenticated} />
+        )}
+
+        {/* Renders the active view for the signed-in user. */}
+        {showAuthenticatedViews && (
           <>
             {activeView === 'dashboard' && (
               <DashboardView
                 profile={profile}
                 studySets={studySets}
                 onStudySet={handleStartStudy}
+                onPlayFromDashboard={handlePlayFromDashboard}
               />
             )}
 
@@ -322,6 +434,7 @@ export default function App() {
               <StudySetsView
                 studySets={studySets}
                 onStudySet={handleStartStudy}
+                onMatchSet={handleStartMatch}
                 onEditSet={handleStartEdit}
                 onDeleteSet={handleDeleteSet}
                 onSelectView={setActiveView}
@@ -352,12 +465,22 @@ export default function App() {
             {activeView === 'game' && (
               <GameView
                 selectedSet={selectedSet}
+                studySets={studySets}
                 questionIndex={questionIndex}
                 onNextQuestion={() => setQuestionIndex(prev => prev + 1)}
                 onFinishGame={() => {
                   setQuestionIndex(0);
                   setActiveView('studySets');
                 }}
+                onEarnCoins={handleEarnCoins}
+                onUpdateProgress={handleUpdateProgress}
+                onGoToSets={() => setActiveView('studySets')}
+              />
+            )}
+
+            {activeView === 'matchGame' && (
+              <MatchGameView
+                selectedSet={selectedSet}
                 onEarnCoins={handleEarnCoins}
                 onUpdateProgress={handleUpdateProgress}
                 onGoToSets={() => setActiveView('studySets')}
