@@ -1,3 +1,5 @@
+# StudyQuest
+
 ## 1. Project Title
 
 StudyQuest
@@ -6,166 +8,152 @@ StudyQuest
 
 Studying for exams or mastering complex subjects can often feel tedious, repetitive, and unengaging, leading to burnout and low retention. **StudyQuest** is a gamified web application designed to solve this problem by transforming traditional study sessions into interactive learning games. Students can use the application to practice study sets, test their knowledge, and stay motivated through gamification elements. Users would want to use StudyQuest because it turns the chore of studying into an engaging, rewarding experience.
 
-With this application, users will be able to play study-based mini-games using their custom study sets, earn virtual currency based on their performance, and spend that currency in a shop to purchase custom cosmetics to personalize their user profile. Additionally, the platform tracks learning progress over time, allowing users to showcase their mastery and statistics directly on their profile.
+With this application, users can create and manage study sets, play study-based mini-games (including a multiple-choice quiz arena and a matching card game), earn virtual currency based on their performance, track daily login streaks, and spend earned coins in a shop to purchase custom cosmetics to personalize their user profile. Additionally, the platform persists user accounts, study sets, questions, inventory, and mastery progress in PostgreSQL via a Node.js/Express REST API.
 
 ## 3. Target Users
 
-* **Students (High School and College):** Individuals looking for a more interactive and entertaining alternative to traditional flashcards or notes to prepare for tests.
-
-
+- **Students (High School and College):** Individuals looking for a more interactive and entertaining alternative to traditional flashcards or notes to prepare for tests.
 
 ## 4. Core Features
 
-* **Study Game Mode:** Users can select or input study sets (questions and answers) and play interactive mini-games to test their knowledge.
-* **Economy & Reward System:** Users earn virtual currency based on correct answers and game completion metrics.
-* **Cosmetic Shop & Profile Customization:** Users can spend earned virtual currency to buy avatars, badges, themes, and profile decorations to make their profile look unique.
-* **Progress Dashboard & Analytics:** Users can view detailed statistics and history of their performance across different study sets to track their learning progress over time.
-* **Study Set Management:** Users can create, view, edit, or delete their own custom study questions and categories.
-
-
+- **Account Authentication & Welcome Screen:** Users can log in or create an account on the welcome screen, with starter cosmetics (`Wizard Hat` and `Bronze Frame`) available to profiles.
+- **Study Game Mode & Matching Card Game:** Users can select a study set to play a multiple-choice question game (with randomized choices built from study set answers) or a matching card game pairing questions with answers.
+- **Economy & Reward System:** Users earn virtual currency based on correct answers and game completion metrics.
+- **Cosmetic Shop & Inventory Customization:** Users can spend earned virtual currency in the shop to buy avatars and profile borders, view owned items in their inventory, and equip them on their profile.
+- **Progress Dashboard, Daily Streaks & Analytics:** Users can view their daily login streak, coin balance, and mastery progress across study sets.
+- **Study Set Management:** Users can create, view, edit, or delete their own custom study sets and questions.
 
 ## 5. Project Scope & Feasibility
 
 This project is scoped to be realistically completed within an 8-week timeframe by focusing on core functionality while keeping advanced features optional.
 
-* **Essential Functionality:** Core study mini-game mechanics, basic point tracking, simple profile display, and local state management/mock data for study sets.
-* **Optional / Stretch Features:** Advanced multiplayer mini-games, complex backend database synchronization, or an extensive animated shop inventory.
-* **Anticipated Challenges:** Managing frontend state across multiple views (gameplay, shop, and profile dashboard) and cleanly mapping earned currency/stats back to the user profile.
+- **Essential Functionality:** Core study mini-game mechanics, matching card game, point/coin tracking, daily login streaks, profile/shop/inventory views, and PostgreSQL persistence through Express.
+- **Optional / Stretch Features:** Advanced multiplayer mini-games or an extensive animated shop inventory.
+- **Anticipated Challenges:** Managing frontend state across multiple views (gameplay, matching cards, shop, inventory, and profile dashboard), wiring React `fetch()` calls to Express endpoints, and mapping relational tables cleanly in PostgreSQL.
 
 ## 6. My Initial UI Sketch
 
 ### 1. Dashboard / Home Page
 
-* **Purpose:** Serves as the central hub where users land upon logging in, providing quick access to games, study sets, and a summary of their current status.
-* **Layout Structure:**
-* **Top Navigation Bar:** Logo ("StudyQuest"), Currency Balance tracker (e.g., *Coins: 450*), and Navigation Links (*Dashboard, Games, Study Sets, Shop, Profile*).
-* **Hero / Welcome Banner:** "Welcome back, [Username]!" with a quick "Resume Last Studied Set" button.
-* **Quick Stats Widget:** Daily streak counter, total currency earned, and total study sets mastered.
-* **Quick Actions / Shortcuts Grid:** Cards allowing the user to "Play a Game", "View Study Sets", or "Visit Shop".
+- **Purpose:** Serves as the central hub where users land upon logging in, providing quick access to games, study sets, and a summary of their current status.
+- **Layout Structure:**
+  - **Top Navigation Bar:** Logo ("StudyQuest"), Currency Balance tracker, and Navigation Links (*Dashboard, Study/Edit Sets, Shop, Inventory, Profile, Log Out*).
+  - **Hero / Welcome Banner:** "Welcome back, [Username]!" with quick study actions.
+  - **Quick Stats Widget:** Daily streak counter, total currency earned, and study set mastery progress.
+  - **Quick Actions / Shortcuts Grid:** Cards allowing the user to "Play a Game", "View Study Sets", or "Visit Shop".
 
+### 2. Game Page & Matching Card Game
 
+- **Purpose:** Interactive spaces where users test their knowledge using study sets, earn coins, and build mastery progress.
+- **Layout Structure:**
+  - **Header Bar:** Active Study Set Title, question or move counter, and mastery progress percentage.
+  - **Game Arena (Center):** Multiple-choice question options in `GameView` or shuffled question/answer cards in `MatchGameView`.
+  - **Feedback / Action Footer:** Answer feedback, coin/progress rewards, and controls to advance, play again, or return to study sets.
 
-### 2. Game Page
+### 3. Profile Page & Inventory (Including Progressions)
 
-* **Purpose:** The interactive space where users play study-based mini-games to test their knowledge and earn currency.
-* **Layout Structure:**
-* **Header Bar:** Active Study Set Title, Timer, current score, and currency earned so far in this session.
-* **Game Arena (Center):**
-* A question prompt area displaying the flashcard question or quiz item.
-* Multiple-choice options or a text-input box for the user's answer.
-
-
-* **Feedback / Action Footer:** A "Submit Answer" button, followed by instant visual feedback (correct/incorrect indicator) and a "Next Question" button once answered.
-
-
-
-### 3. Profile Page (Including Progressions)
-
-* **Purpose:** Showcases the user's customized avatar, profile decorations, and detailed statistics on their study progress.
-* **Layout Structure:**
-* **Profile Header Section:**
-* Equipped Avatar and profile background/decorations purchased from the shop.
-* Username, user level, and total currency balance.
-
-
-* **Study Progress Analytics Section:**
-* A progress breakdown showing completed study sets, accuracy percentages, and mastery levels (e.g., *Data Structures: 85% Mastered*).
-
-
-* **Recent Activity Log:** A list of recent games played and currency earned.
-
-
+- **Purpose:** Showcases the user's customized avatar, profile border, inventory items, daily streak, and study set progress.
+- **Layout Structure:**
+  - **Profile Header Section:** Equipped Avatar and equipped Border, username, and coin balance.
+  - **Study Progress Analytics Section:** Mastery percentages across study sets and shortcuts to **Open Inventory** or **Go to Shop**.
 
 ### 4. Shop Page
 
-* **Purpose:** A marketplace where students can spend the virtual currency they earned from studying to buy new cosmetics.
-* **Layout Structure:**
-* **Shop Header:** User's current coin balance (e.g., *Balance: 450 Coins*).
-* **Filter Tabs:** *All Items, Avatars, Profile Borders, Background Themes*.
-* **Item Grid (Catalog):**
-* Cards representing available items. Each card displays an image/preview of the item, its name, its price in currency, and a "Buy / Equip" button (e.g., *Cool Glasses - 200 Coins*).
-
-
+- **Purpose:** A marketplace where students can spend the virtual currency they earned from studying to buy new cosmetics.
+- **Layout Structure:**
+  - **Shop Header:** User's current coin balance.
+  - **Item Grid (Catalog):** Cards displaying item names, prices in coins, and **Buy Item** / owned-equipped actions.
 
 ### 5. Edit Study Set Page
 
-* **Purpose:** Allows users to modify an existing study set by updating its title, category, or individual questions and answers.
-* **Layout Structure:**
-* **Header:** "Edit Study Set: [Set Title]" with a "Save Changes" button in the top right.
-* **Metadata Form:** Input fields for updating the Study Set Title and Category description.
-* **Question List Editor:**
-* A dynamic list of current question-and-answer rows.
-* Each row has editable text inputs for *Question* and *Answer*, alongside a "Delete Question" button.
-
-
-* **Footer Action:** An "Add Another Question" button at the bottom of the list.
-
-
+- **Purpose:** Allows users to modify an existing study set by updating its title, category, or individual questions and answers.
+- **Layout Structure:**
+  - **Header:** "Edit Study Set" with a save action.
+  - **Metadata Form:** Input fields for updating the Study Set Title and Category.
+  - **Question List Editor:** Dynamic rows for editing questions and answers, adding questions, or removing questions.
 
 ### 6. Create a Study Set Page
 
-* **Purpose:** A form-based page where users can build a brand new study set from scratch.
-* **Layout Structure:**
-* **Header:** "Create New Study Set" with a "Publish / Create" button.
-* **Metadata Form:** Empty input fields for *Set Name*, *Description*, and *Category*.
-* **Dynamic Question Builder:**
-* Clean form blocks to enter a *Question* and its corresponding *Answer*.
-* "+ Add Question" button to dynamically append new input blocks.
-
-
-
+- **Purpose:** A form-based page where users can build a brand new study set from scratch.
+- **Layout Structure:**
+  - **Header:** "Create New Study Set" with a create/publish action.
+  - **Metadata Form:** Input fields for *Title* and *Category*.
+  - **Dynamic Question Builder:** Form blocks to enter each *Question* and *Answer* and add additional questions.
 
 ### 7. View All Study Sets Page (Including Progressions)
 
-* **Purpose:** Displays a comprehensive catalog of all available study sets, showing the user's individual progress on each one.
-* **Layout Structure:**
-* **Header:** "My Study Sets" with a prominent "+ Create New Set" button linking to the creation page.
-* **Search & Filter Bar:** A search bar to look up sets by keyword and filter options (*All, In Progress, Completed*).
-* **Study Set Cards Grid:**
-* Each card displays the set title, category, total number of terms, and a **Progress Bar** indicating mastery (e.g., *Progress: 60% Complete*).
-* Action buttons on each card: **"Study / Play Game"**, **"Edit"**, and **"Delete"**.
+- **Purpose:** Displays all saved study sets for the signed-in user along with category, mastery progress, and action buttons.
+- **Layout Structure:**
+  - **Header:** "My Study Sets" with a **+ Create New Set** button.
+  - **Study Set Cards Grid:** Cards showing set title, category, and progress percentage, with buttons for **Study**, **Match Cards**, **Edit**, and **Delete**.
 
-## 7. Initial Data Requirements
+## 7. Data & Architecture Requirements
 
-To function properly, the application will need to store and manage the following major data types:
+- **Users (`users`):** Stores account credentials (`username`, `password_hash`), progression (`streak`, `last_active_date`, `coins`), equipped cosmetics (`equipped_avatar`, `equipped_border`), and `created_at`.
+- **Study Sets (`study_sets`):** Stores each user's sets (`id`, `user_id`, `title`, `category`, `progress`).
+- **Questions (`questions`):** Stores each set's ordered questions, answers, and optional choices (`id`, `study_set_id`, `position`, `question`, `answer`, `choice_a`, `choice_b`, `choice_c`, `choice_d`).
+- **User Inventory (`user_inventory`):** Stores unlocked cosmetic items per user (`id`, `user_id`, `item_id`, `item_name`, `item_category`, `item_color`).
 
-* **Users / Profiles:** User info, currency balance, and equipped cosmetics.
-* **Study Sets:** Categories, titles, and associated questions/answers.
-* **Game Performance / Progress Logs:** Scores, completion timestamps, and mastery metrics per study set.
-* **Shop Items:** Available cosmetics, prices, and unlock statuses.
+---
 
+## Live Prototype URL
 
-**Milestone 2 Submission**  
-**Live Application:** Dont know how to deploy it
+https://<username>.github.io/<repository-name>/
 
-### 7 Core Interactive Views
-1. **Dashboard (`dashboard`)**: Home view displaying user streak, coin balance, and quick navigation actions.
-2. **Study Sets (`studySets`)**: Displays saved study sets with category indicators, completion progress, and options to study, edit, or delete sets.
-3. **Card Matching (`match`)**: Interactive study mode where answering flashcard questions rewards players with gold coins.
-4. **Cosmetic Shop (`shop`)**: Virtual catalog where players spend coins on custom avatar accessories and borders.
-5. **Profile & Showcase (`profile`)**: Displays player stats, active cosmetics, and subject mastery percentages.
-6. **Create Set (`createSet`)**: Form interface for creating new flashcard study sets.
-7. **Edit Set (`editSet`)**: Interface for updating existing questions and answers within a study set.
+## Setup & Run Instructions
 
-### Components & Data Structures
-* **`Navbar.jsx`**: header navigation bar receiving `activeView`, `setActiveView`, and `coins` as props. Uses `.map()` to dynamically render navigation items and highlight active states while displaying live coin balances.
-* **`mockData.js`**: Centralized datasets providing initial state values:
-  * `initialProfile`: Tracks user progression (`Username`, `coins`, `streak`, `equippedAvatar`, `euippedBorder`).
-  * `initialStudySets`: Stores subject categories, mastery percentage (`progress`), and question/answer pairs.
-  * `shopItems`: Itemized catalog of purchasable avatar cosmetics and profile borders (`name`, `category`, `price`, `color`).
+1. **Set up PostgreSQL:** Create the `studyquest` database and tables (`users`, `study_sets`, `questions`, and `user_inventory`) in PostgreSQL / pgAdmin.
+2. **Configure & start the Express backend (`server/`):**
+   - Create a `.env` file inside `server/` with your database connection environment variables.
+   - Install dependencies and start the API server:
+     ```bash
+     cd server
+     npm install
+     npm start
+     ```
+3. **Install & run the React frontend (`StudyQuest/`):**
+   - In a separate terminal, install dependencies and start the dev server:
+     ```bash
+     cd StudyQuest
+     npm install
+     npm run dev
+     ```
 
+## API and Database Overview
+
+- **Database Tables (PostgreSQL):**
+  - `users`: Stores accounts (`id`, `username`, `password_hash`, `streak`, `last_active_date`, `coins`, `equipped_avatar`, `equipped_border`, `created_at`).
+  - `study_sets`: Stores user-owned study sets (`id`, `user_id`, `title`, `category`, `progress`).
+  - `questions`: Stores questions, answers, and optional choices linked to `study_set_id` with `position` ordering.
+  - `user_inventory`: Stores owned cosmetic items linked to `user_id` (`item_id`, `item_name`, `item_category`, `item_color`).
+- **Main API Endpoints (Express on `http://localhost:3001`):**
+  - `POST /api/auth/register` & `POST /api/auth/login`: Registers a new user or authenticates an existing user and returns their profile and inventory.
+  - `GET /api/profile/:userId` & `PATCH /api/profile/:userId`: Reads or updates a user's coins, streak, last active date, equipped avatar/border, and inventory items.
+  - `GET /api/study-sets` & `POST /api/study-sets`: Lists all study sets (with questions) for a `userId` or creates a new study set and its questions.
+  - `PUT /api/study-sets/:id` & `DELETE /api/study-sets/:id`: Updates a study set's title, category, progress, or questions, or deletes a study set.
+
+---
+
+### Interactive Views
+1. **Welcome (`welcome`)**: Login and account creation view backed by `/api/auth/login` and `/api/auth/register`.
+2. **Dashboard (`dashboard`)**: Home view displaying user streak, coin balance, and quick actions.
+3. **Study Sets (`studySets`)**: Lists study sets with category, progress, and buttons to study, play the matching card game, edit, or delete.
+4. **Create / Edit Set (`createSet` / `editSet`)**: Form view for creating new study sets or updating existing ones.
+5. **Study Game (`game`) & Matching Card Game (`matchGame`)**: Interactive study modes that award coins and update study set mastery progress.
+6. **Shop (`shop`) & Inventory (`inventory`)**: Purchase cosmetic items with coins and equip avatars or borders.
+7. **Profile (`profile`)**: Displays equipped cosmetics, coins, and study set progress.
 
 ## My Theme & Palette
 
-custom CSS color variables are defined in `src/index.css`:
+Custom CSS color variables are defined in `src/index.css`:
 
-* **Background Dark Blue:** `#0f0f1a` (`var(--bg-darkblue)`)
-* **Card Container:** `#1e1e2e` (`var(--bg-card)`)
-* **Navigation Bar:** `#161622` (`var(--bg-nav)`)
-* **Purple (Primary Accent):** `#646cff` (`var(--color-purple)`)
-* **Gold (Coins/Rewards):** `#eab308` (`var(--color-gold)`)
-* **Green (Success/Actions):** `#22c55e` (`var(--color-green)`)
-* **Orange (Streak/Highlight):** `#ff9900` (`var(--color-orange)`)
-* **Blue (Secondary Buttons):** `#3b82f6` (`var(--color-blue)`)
-* **Red (Delete Actions):** `#ef4444` (`var(--color-red)`)
-* **Grey (Subtext/Borders):** `#94a3b8` (`var(--color-grey)`)
+- **Background Dark Blue:** `#0f0f1a` (`var(--bg-darkblue)`)
+- **Card Container:** `#1e1e2e` (`var(--bg-card)`)
+- **Navigation Bar:** `#161622` (`var(--bg-nav)`)
+- **Purple (Primary Accent):** `#646cff` (`var(--color-purple)`)
+- **Gold (Coins/Rewards):** `#eab308` (`var(--color-gold)`)
+- **Green (Success/Actions):** `#22c55e` (`var(--color-green)`)
+- **Orange (Streak/Highlight):** `#ff9900` (`var(--color-orange)`)
+- **Blue (Secondary Buttons):** `#3b82f6` (`var(--color-blue)`)
+- **Red (Delete Actions):** `#ef4444` (`var(--color-red)`)
+- **Grey (Subtext/Borders):** `#94a3b8` (`var(--color-grey)`)
