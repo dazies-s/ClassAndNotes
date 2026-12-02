@@ -98,7 +98,7 @@ This project is scoped to be realistically completed within an 8-week timeframe 
 
 ## Live Prototype URL
 
-https://<username>.github.io/<repository-name>/
+[https://dazies-s.github.io/ClassAndNotes/](https://dazies-s.github.io/ClassAndNotes/)
 
 ## Setup & Run Instructions
 
