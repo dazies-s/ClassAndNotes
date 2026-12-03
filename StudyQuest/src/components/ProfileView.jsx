@@ -1,45 +1,52 @@
 import { shopItems } from '../data/mockData';
 
-// Maps avatar names to display art shown in the profile showcase
+// Lookup map that connects equipped avatar names to emoji display art
+// rendered inside the profile showcase.
 const AVATAR_ART = {
     'Wizard Hat': '🧙‍♂️',
     'Cool Glasses': '🤓'
 };
 
-// Returns the color for a border item from shopItems, or a bronze color for bronze borders
+// Helper function that resolves the display color for the user's equipped border.
+// It checks the matched shop item's color first, then checks whether the border name
+// mentions "bronze", and otherwise falls back to the gold theme variable.
 function getBorderColor(borderName, borderItem) {
     if (borderItem?.color) return borderItem.color;
     if (String(borderName).toLowerCase().includes('bronze')) return '#cd7f32';
     return 'var(--color-gold)';
 }
 
-// Displays the player's equipped avatar and border showcase, coins, navigation
-// buttons to Inventory and Shop, and study set mastery progress.
+// ProfileView renders the user's profile showcase, currently equipped avatar and border,
+// coin balance, navigation shortcuts to Inventory and Shop, and study set mastery progress.
 export default function ProfileView({
     profile,
     studySets,
     onGoToInventory,
     onGoToShop
 }) {
-    // Read equipped values and study sets safely from props
+    // Read equipped cosmetics and study sets safely from props with sensible defaults.
     const equippedAvatar = profile?.equippedAvatar || 'Wizard Hat';
     const equippedBorder = profile?.equippedBorder || 'Bronze Frame';
     const sets = Array.isArray(studySets) ? studySets : [];
 
-    // Match equipped items against shopItems to read their color field
+    // Look up the equipped avatar and border in shopItems so their configured colors
+    // can style the profile badge and showcase border.
     const avatarItem = shopItems.find(item => item.name === equippedAvatar);
     const borderItem = shopItems.find(item => item.name === equippedBorder);
 
+    // Resolve the avatar badge color, outer border color, and avatar emoji art.
     const avatarColor = avatarItem?.color || 'var(--color-purple)';
     const borderColor = getBorderColor(equippedBorder, borderItem);
     const avatarArt = AVATAR_ART[equippedAvatar] || '✨';
 
     return (
         <div className="view-card">
+            {/* Top header with the profile heading and quick buttons to Inventory and Shop */}
             <div className="view-header">
                 <h2>👤 Player Profile & Progression</h2>
 
                 <div className="set-actions">
+                    {/* Navigates to InventoryView to manage and equip owned items */}
                     {onGoToInventory && (
                         <button
                             type="button"
@@ -49,6 +56,7 @@ export default function ProfileView({
                             Open Inventory
                         </button>
                     )}
+                    {/* Navigates to ShopView to purchase additional cosmetics with coins */}
                     {onGoToShop && (
                         <button
                             type="button"
@@ -61,7 +69,8 @@ export default function ProfileView({
                 </div>
             </div>
 
-            {/* Showcases the equipped avatar art inside the equipped border color */}
+            {/* Profile showcase displaying the equipped avatar art, border styling,
+                username, equipped item labels, and available coin balance */}
             <div className="profile-header">
                 <div
                     className="avatar-showcase"
@@ -87,11 +96,12 @@ export default function ProfileView({
                 </div>
             </div>
 
+            {/* Heading for the study set mastery breakdown */}
             <h3 className="progress-heading">
                 Study Set Progress
             </h3>
 
-            {/* Render each study set's mastery percentage */}
+            {/* Renders a card for each study set showing its title and mastery percentage */}
             {sets.map(set => (
                 <div
                     key={set.id}

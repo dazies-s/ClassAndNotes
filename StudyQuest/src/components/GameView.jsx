@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 
-// Shuffles an array using a comparator with if / else so answer order varies.
+// Helper function that returns a shuffled copy of the answer choices array
+// so the correct answer appears in a randomized position each round.
 function shuffleChoices(items) {
+    // Copy the array first so the original input array is not mutated.
     const copy = items.slice();
+    // Sort using a random comparator with if / else so elements swap unpredictably.
     copy.sort(() => {
         const r = Math.random();
         if (r < 0.5) {
@@ -13,20 +16,24 @@ function shuffleChoices(items) {
     return copy;
 }
 
-// Builds up to 4 answer choices for currentQ using existing study set answers
-// as wrong answer options instead of a fixed fallback.
+// Helper function that gathers up to 4 unique answer choices for the current question.
+// It always includes the real answer, then fills the remaining slots with wrong answers
+// pulled from other questions in the same set (and other study sets if needed).
 function buildRandomizedChoices(currentQ, selectedSet, studySets) {
+    // Return an empty list if there is no active question to build choices for.
     if (!currentQ) {
         return [];
     }
 
     const options = [];
+    // Add the current question's actual answer first so it is guaranteed to be an option.
     const correctAnswer = String(currentQ.answer || '').trim();
     if (correctAnswer) {
         options.push(correctAnswer);
     }
 
-    // Pull wrong answer choices from other questions in the current study set first.
+    // Loop through other questions in the active study set to collect unique distractors
+    // until we reach 4 total answer choices.
     if (selectedSet && Array.isArray(selectedSet.questions)) {
         selectedSet.questions.forEach(q => {
             if (options.length >= 4) {
@@ -39,7 +46,8 @@ function buildRandomizedChoices(currentQ, selectedSet, studySets) {
         });
     }
 
-    // If fewer than 4 choices exist, pull additional answers from other study sets.
+    // If the active study set had fewer than 4 unique answers, pull additional answers
+    // from the user's other study sets so the player still gets up to 4 choices.
     if (Array.isArray(studySets)) {
         studySets.forEach(setItem => {
             if (options.length >= 4) {
@@ -60,11 +68,13 @@ function buildRandomizedChoices(currentQ, selectedSet, studySets) {
         });
     }
 
+    // Shuffle the collected options so the correct answer is not always in the first slot.
     return shuffleChoices(options);
 }
 
-// GameView manages choice selection, tracks correct answers for progress,
-// and delegates coin, progress, and question updates to App.jsx.
+// GameView renders the multiple-choice quiz arena for a selected study set.
+// It tracks the player's selected option and session score, checks answers,
+// and calls App.jsx handlers to award coins, save progress, and advance questions.
 export default function GameView({
     selectedSet,
     studySets,
@@ -75,38 +85,44 @@ export default function GameView({
     onUpdateProgress,
     onGoToSets
 }) {
-    // Tracks which choice button is selected for the current question.
+    // Stores the text of the choice button currently highlighted by the user.
     const [selectedAnswer, setSelectedAnswer] = useState('');
 
-    // Tracks how many questions were answered correctly in this study session.
+    // Counts how many questions the player has answered correctly in this session.
     const [correctCount, setCorrectCount] = useState(0);
 
-    // Tracks the randomized list of up to 4 choices for the active question.
+    // Stores the randomized array of up to 4 answer buttons for the current question.
     const [choices, setChoices] = useState([]);
 
+    // Safely extract the active study set's ID so effects can watch for set switches.
     let selectedSetId = null;
     if (selectedSet) {
         selectedSetId = selectedSet.id;
     }
 
-    // Resets session score when switching to a different study set.
+    // Resets the session score and clears any selected choice whenever the user
+    // switches to a different study set.
     useEffect(() => {
         setCorrectCount(0);
         setSelectedAnswer('');
     }, [selectedSetId]);
 
+    // Safely look up the active question object at questionIndex inside selectedSet.
     let currentQ = null;
     if (selectedSet && Array.isArray(selectedSet.questions) && selectedSet.questions[questionIndex]) {
         currentQ = selectedSet.questions[questionIndex];
     }
 
-    // Rebuilds and randomizes the choices whenever the active question changes.
+    // Rebuilds and shuffles the 4 answer choices and clears the previous selection
+    // whenever the active question or study set changes.
     useEffect(() => {
         const nextChoices = buildRandomizedChoices(currentQ, selectedSet, studySets);
         setChoices(nextChoices);
         setSelectedAnswer('');
     }, [currentQ, selectedSet, studySets]);
 
+    // Fallback screen shown if the user opens GameView without selecting a valid set
+    // or if the selected study set has no questions yet.
     if (!selectedSet || selectedSet.questions.length === 0 || !currentQ) {
         return (
             <div className="view-card">
@@ -125,33 +141,41 @@ export default function GameView({
         );
     }
 
+    // Compute total question count and whether more questions follow this one.
     const totalQuestions = selectedSet.questions.length;
     const hasMoreQuestions = questionIndex + 1 < totalQuestions;
 
+    // Safely read the set's current mastery percentage for display.
     let displayProgress = 0;
     if (typeof selectedSet.progress === 'number') {
         displayProgress = selectedSet.progress;
     }
 
+    // Adjust the submit button text depending on whether this is the final question.
     let submitLabel = 'Submit & Finish';
     if (hasMoreQuestions) {
         submitLabel = 'Submit & Next Question';
     }
 
-    // Checks the selected choice, awards coins when right, updates mastery progress,
-    // and advances to the next question or finishes the set.
+    // Validates the player's selected choice, awards 30 coins on a right answer,
+    // updates mastery progress in PostgreSQL via App.jsx, and moves to the next question
+    // or finishes the round.
     async function handleSubmitAnswer() {
+        // Prevent submitting before the player clicks one of the choice buttons.
         if (!selectedAnswer) {
             alert('Please select an answer first!');
             return;
         }
 
+        // Compare the chosen button text against the current question's correct answer.
         const isCorrect = selectedAnswer === currentQ.answer;
         let nextCorrectCount = correctCount;
         if (isCorrect) {
             nextCorrectCount = correctCount + 1;
         }
 
+        // If correct, increment session score, award 30 coins via PATCH /api/profile,
+        // and notify the player; otherwise show the right answer.
         if (isCorrect) {
             setCorrectCount(nextCorrectCount);
             if (onEarnCoins) {
@@ -171,12 +195,15 @@ export default function GameView({
         }
         const nextProgress = Math.max(existingProgress, computedProgress);
 
+        // Persist the updated mastery percentage to the backend database.
         if (onUpdateProgress) {
             await onUpdateProgress(selectedSet.id, nextProgress);
         }
 
+        // Clear the highlighted choice before advancing or ending the session.
         setSelectedAnswer('');
 
+        // Advance to the next question index, or reset and return to Study Sets on completion.
         if (hasMoreQuestions) {
             onNextQuestion();
         } else {
@@ -188,6 +215,7 @@ export default function GameView({
 
     return (
         <div className="view-card">
+            {/* Displays the active study set title, current question prompt, and mastery progress */}
             <h2>🎮 {selectedSet.title} Arena</h2>
             <p className="muted-text">
                 Question {questionIndex + 1} of {totalQuestions}: {currentQ.question}
@@ -196,6 +224,7 @@ export default function GameView({
                 Mastery Progress: {displayProgress}%
             </p>
 
+            {/* Renders each randomized answer option as a selectable button */}
             <div className="choices-list">
                 {choices.map((choice, idx) => {
                     let buttonClass = 'choice-btn';
@@ -207,6 +236,7 @@ export default function GameView({
                         <button
                             key={idx}
                             type="button"
+                            // Marks this option as the player's currently selected answer
                             onClick={() => setSelectedAnswer(choice)}
                             className={buttonClass}
                         >
@@ -216,6 +246,7 @@ export default function GameView({
                 })}
             </div>
 
+            {/* Submits the selected choice to check correctness, award coins, and advance */}
             <button
                 type="button"
                 onClick={handleSubmitAnswer}

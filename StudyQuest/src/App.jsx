@@ -13,29 +13,35 @@ import InventoryView from './components/InventoryView';
 import ProfileView from './components/ProfileView';
 import { shopItems } from './data/mockData';
 
-// App holds shared state and communicates with Express + PostgreSQL via /api routes.
+// App is the top-level container for StudyQuest. It holds shared application state
+// (authentication, active screen, user profile, study sets, active game/edit state,
+// loading/error flags) and talks to the Express + PostgreSQL backend via /api routes.
 export default function App() {
-  // Tracks the active view ('welcome' until a user logs in or creates an account).
+  // Tracks which screen is currently displayed ('welcome' until a user logs in or registers).
   const [activeView, setActiveView] = useState('welcome');
 
-  // Tracks the signed-in user's ID; null means no user is signed in yet.
+  // Stores the signed-in user's ID; null indicates no active authenticated session.
   const [userId, setUserId] = useState(null);
 
-  // Holds the signed-in user's profile and study sets in React state.
+  // Holds the signed-in user's profile (coins, streak, inventory, equipped cosmetics)
+  // and their list of study sets from PostgreSQL.
   const [profile, setProfile] = useState(null);
   const [studySets, setStudySets] = useState([]);
 
-  // Tracks the active study set, the set being edited, and current question index.
+  // Tracks which study set is active for gameplay, which set is open in SetFormView for
+  // editing, and the index of the current question in GameView.
   const [selectedSetId, setSelectedSetId] = useState(null);
   const [editingSet, setEditingSet] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
 
-  // Tracks loading state and any request error messages.
+  // Tracks whether data is currently being fetched and stores any user-facing error banner text.
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Fetches the signed-in user's profile and study sets whenever userId changes.
+  // Runs whenever userId changes: clears user state when logged out, or fetches the
+  // signed-in user's profile and study sets from the backend API in parallel.
   useEffect(() => {
+    // Reset user data and stop loading if there is no signed-in userId.
     if (!userId) {
       setProfile(null);
       setStudySets([]);
@@ -43,8 +49,11 @@ export default function App() {
       return;
     }
 
+    // AbortController cancels pending requests if userId changes or the component unmounts.
     const controller = new AbortController();
 
+    // Fetches both /api/profile/:userId and /api/study-sets?userId=:userId together,
+    // initializes session view state, and enters the dashboard on success.
     async function loadUserData() {
       setLoading(true);
       try {
@@ -68,6 +77,7 @@ export default function App() {
         setActiveView('dashboard');
         setError('');
       } catch (err) {
+        // Ignore intentional aborts during cleanup; surface real request/parse errors.
         if (err.name !== 'AbortError') {
           setError(err.message);
         }
@@ -78,18 +88,21 @@ export default function App() {
 
     loadUserData();
 
+    // Cancel in-flight fetches if dependencies change or App unmounts.
     return () => {
       controller.abort();
     };
   }, [userId]);
 
-  // Sets the active userId when WelcomeView completes login or account creation.
+  // Called by WelcomeView after login or account registration succeeds: stores the
+  // returned user profile and sets userId to trigger initial data loading.
   function handleAuthenticated(userProfile) {
     setProfile(userProfile);
     setUserId(userProfile.id);
   }
 
-  // Logs out by clearing userId and returning to WelcomeView.
+  // Logs the user out by clearing all session, profile, study set, and error state
+  // and switching activeView back to 'welcome'.
   function handleLogout() {
     setUserId(null);
     setProfile(null);
@@ -101,14 +114,16 @@ export default function App() {
     setActiveView('welcome');
   }
 
-  // Finds the currently selected study set in state by comparing string IDs.
+  // Resolves the currently selected study set object from studySets using string ID comparison
+  // so gameplay views always see the latest version of that set.
   let selectedSet = null;
   const foundSet = studySets.find(set => String(set.id) === String(selectedSetId));
   if (foundSet) {
     selectedSet = foundSet;
   }
 
-  // Creates a new study set for userId (POST) or updates an existing set (PUT).
+  // Creates a new study set for userId via POST /api/study-sets or updates an existing set
+  // via PUT /api/study-sets/:id, then updates state and returns to StudySetsView.
   async function handleSaveSet(setData, isEditing) {
     if (!userId) return;
 
@@ -120,6 +135,7 @@ export default function App() {
         userId
       };
 
+      // Switch to PUT and target the specific set ID when editing an existing study set.
       if (isEditing) {
         url = `/api/study-sets/${setData.id}`;
         method = 'PUT';
@@ -164,7 +180,8 @@ export default function App() {
     }
   }
 
-  // Updates a study set's mastery progress on the server via PUT and syncs state.
+  // Clamps a study set's mastery percentage between 0 and 100, persists it to PostgreSQL
+  // via PUT /api/study-sets/:id, and updates studySets state with the saved record.
   async function handleUpdateProgress(setId, nextProgress) {
     const targetSet = studySets.find(set => String(set.id) === String(setId));
     if (!targetSet) return;
@@ -201,7 +218,8 @@ export default function App() {
     }
   }
 
-  // Deletes a study set via DELETE and removes it from state on success.
+  // Deletes a study set on the backend via DELETE /api/study-sets/:id, removes it from
+  // studySets state, and clears selectedSetId if the deleted set was selected.
   async function handleDeleteSet(setId) {
     try {
       const response = await fetch(`/api/study-sets/${setId}`, {
@@ -221,7 +239,8 @@ export default function App() {
     }
   }
 
-  // Sends PATCH to /api/profile/:userId and updates local profile state.
+  // Shared helper that sends partial profile updates via PATCH /api/profile/:userId and
+  // replaces local profile state with the updated profile returned by the server.
   async function patchUserProfile(updates) {
     if (!userId) return null;
 
@@ -238,7 +257,8 @@ export default function App() {
     return updatedProfile;
   }
 
-  // Sends PATCH to /api/profile/:userId to add earned coins for the active user.
+  // Adds earned coins (such as from quiz answers or matching games) to the user's profile
+  // and persists the new balance via patchUserProfile.
   async function handleEarnCoins(amount) {
     if (!profile) return;
 
@@ -250,7 +270,8 @@ export default function App() {
     }
   }
 
-  // Sends PATCH to /api/profile/:userId to equip an item already owned in inventory.
+  // Equips an owned avatar or border item from inventory by updating equippedAvatar or
+  // equippedBorder on the user's profile via PATCH /api/profile/:userId.
   async function handleEquipItem(item) {
     if (!profile) return;
 
@@ -277,7 +298,8 @@ export default function App() {
     }
   }
 
-  // Checks coin balance, adds the item to inventory, deducts coins, and equips it.
+  // Handles buying a shop cosmetic: equips it immediately if already owned, checks that
+  // the user has enough coins, deducts the price, appends the item to inventory, and equips it.
   async function handleBuyItem(item) {
     if (!profile) return;
 
@@ -286,6 +308,7 @@ export default function App() {
       currentInventory = profile.inventory;
     }
 
+    // If the user already owns this item, equip it instead of charging coins again.
     const alreadyOwned = currentInventory.some(
       owned => owned.name === item.name
     );
@@ -296,11 +319,13 @@ export default function App() {
       return;
     }
 
+    // Ensure the user has enough coins to cover the item's price.
     if (profile.coins < item.price) {
       alert('Not enough coins!');
       return;
     }
 
+    // Normalize item fields so the new inventory record has an ID, category, name, and color.
     let itemId = crypto.randomUUID();
     if (item.id !== undefined && item.id !== null) {
       itemId = item.id;
@@ -326,6 +351,7 @@ export default function App() {
       inventory: [...currentInventory, nextItem]
     };
 
+    // Automatically equip newly purchased avatars or borders.
     if (category === 'avatar') {
       updates.equippedAvatar = item.name;
     } else if (category === 'border') {
@@ -341,26 +367,26 @@ export default function App() {
     }
   }
 
-  // Starts playing a study set from question 0.
+  // Selects a study set, resets questionIndex to 0, and switches to the multiple-choice GameView.
   function handleStartStudy(set) {
     setSelectedSetId(set.id);
     setQuestionIndex(0);
     setActiveView('game');
   }
 
-  // Starts the matching card game for the selected study set.
+  // Selects a study set and switches to the Matching Card Game (MatchGameView).
   function handleStartMatch(set) {
     setSelectedSetId(set.id);
     setActiveView('matchGame');
   }
 
-  // Opens the edit form for the selected study set.
+  // Loads a study set into editingSet and switches to SetFormView in edit mode.
   function handleStartEdit(set) {
     setEditingSet(set);
     setActiveView('editSet');
   }
 
-  // Starts the game from the dashboard using the first study set if available.
+  // Launches the quiz game from the dashboard using the first available study set if one exists.
   function handlePlayFromDashboard() {
     if (studySets.length > 0) {
       setSelectedSetId(studySets[0].id);
@@ -369,6 +395,7 @@ export default function App() {
     setActiveView('game');
   }
 
+  // Safely derive display values for Navbar from the current profile state.
   let currentCoins = 0;
   let currentUsername = '';
   if (profile) {
@@ -376,6 +403,8 @@ export default function App() {
     currentUsername = profile.username;
   }
 
+  // Gate rendering so WelcomeView shows when logged out (or on 'welcome') and
+  // authenticated views render once loading finishes and a profile is loaded.
   const showWelcome = !loading && (!profile || activeView === 'welcome');
   const showAuthenticatedViews = !loading && profile && activeView !== 'welcome';
 
@@ -390,6 +419,7 @@ export default function App() {
         />
       )}
 
+      {/* Top navigation bar displaying tabs, sign-out control, and live coin count */}
       <Navbar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -398,6 +428,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
+      {/* Main view area rendering banners, loading state, WelcomeView, or the active app view */}
       <main className="main-content">
         {/* Shows an alert message if a backend request fails. */}
         {error && (
@@ -421,6 +452,7 @@ export default function App() {
         {/* Renders the active view for the signed-in user. */}
         {showAuthenticatedViews && (
           <>
+            {/* Dashboard home view with streak, coins, and study set mastery progress */}
             {activeView === 'dashboard' && (
               <DashboardView
                 profile={profile}
@@ -430,6 +462,7 @@ export default function App() {
               />
             )}
 
+            {/* Study sets list view with create, study, match, edit, and delete actions */}
             {activeView === 'studySets' && (
               <StudySetsView
                 studySets={studySets}
@@ -441,6 +474,7 @@ export default function App() {
               />
             )}
 
+            {/* Create new study set form view */}
             {activeView === 'createSet' && (
               <SetFormView
                 mode="create"
@@ -450,6 +484,7 @@ export default function App() {
               />
             )}
 
+            {/* Edit existing study set form view */}
             {activeView === 'editSet' && (
               <SetFormView
                 mode="edit"
@@ -462,6 +497,7 @@ export default function App() {
               />
             )}
 
+            {/* Multiple-choice study quiz arena view */}
             {activeView === 'game' && (
               <GameView
                 selectedSet={selectedSet}
@@ -478,6 +514,7 @@ export default function App() {
               />
             )}
 
+            {/* Interactive card-matching mini-game view */}
             {activeView === 'matchGame' && (
               <MatchGameView
                 selectedSet={selectedSet}
@@ -487,6 +524,7 @@ export default function App() {
               />
             )}
 
+            {/* Cosmetic shop view for buying avatars and profile borders with coins */}
             {activeView === 'shop' && (
               <ShopView
                 shopItems={shopItems}
@@ -495,6 +533,7 @@ export default function App() {
               />
             )}
 
+            {/* User inventory view for inspecting owned cosmetics and equipping them */}
             {activeView === 'inventory' && (
               <InventoryView
                 profile={profile}
@@ -504,6 +543,7 @@ export default function App() {
               />
             )}
 
+            {/* Player profile view showing equipped cosmetics, coins, and mastery progress */}
             {activeView === 'profile' && (
               <ProfileView
                 profile={profile}

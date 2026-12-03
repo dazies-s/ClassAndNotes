@@ -1,12 +1,15 @@
 import { shopItems } from '../data/mockData';
 
-// Maps avatar names to display art shown in inventory cards
+// Lookup map that associates cosmetic avatar item names with emoji display art
+// shown on inventory item cards.
 const AVATAR_ART = {
     'Wizard Hat': '🧙‍♂️',
     'Cool Glasses': '🤓'
 };
 
-// Returns the accent color for an inventory item, using bronze for bronze borders
+// Helper function that determines the border/accent color for an inventory item.
+// It checks the item's own color first, then falls back to the shop catalog item,
+// then checks for "bronze" in the item name, and finally defaults to gold.
 function getItemAccentColor(item, matchedShopItem) {
     if (item.color) return item.color;
     if (matchedShopItem?.color) return matchedShopItem.color;
@@ -14,19 +17,22 @@ function getItemAccentColor(item, matchedShopItem) {
     return 'var(--color-gold)';
 }
 
-// Displays the items the player owns and lets them equip avatars or borders
-// from their inventory or return to the Shop or Profile views.
+// InventoryView displays all cosmetic items owned by the signed-in user.
+// It lets the user equip avatars or profile borders (persisted via App.jsx)
+// and provides navigation buttons to visit the Shop or return to the Profile view.
 export default function InventoryView({
     profile,
     onEquipItem,
     onGoToShop,
     onBackToProfile
 }) {
-    // Read owned items safely from profile state
+    // Safely read the user's owned items array from profile state so rendering
+    // does not break if inventory is missing or not an array.
     const inventory = Array.isArray(profile?.inventory) ? profile.inventory : [];
 
     return (
         <section className="view-card">
+            {/* Header row with the Inventory title, helper text, and navigation buttons */}
             <div className="view-header">
                 <div>
                     <h2>🎒 My Inventory</h2>
@@ -36,6 +42,7 @@ export default function InventoryView({
                 </div>
 
                 <div className="set-actions">
+                    {/* Navigates to ShopView so the user can buy more cosmetics */}
                     <button
                         type="button"
                         onClick={onGoToShop}
@@ -43,6 +50,7 @@ export default function InventoryView({
                     >
                         Go to Shop
                     </button>
+                    {/* Navigates back to ProfileView to see equipped items and stats */}
                     <button
                         type="button"
                         onClick={onBackToProfile}
@@ -53,12 +61,14 @@ export default function InventoryView({
                 </div>
             </div>
 
-            {/* Show currently equipped avatar and border from profile state */}
+            {/* Displays which avatar and border are currently active on the user's profile */}
             <p className="equipped-text">
                 Equipped Avatar: <strong>{profile?.equippedAvatar}</strong> | Equipped Border:{' '}
                 <strong>{profile?.equippedBorder}</strong>
             </p>
 
+            {/* Show an empty-state message if no items are owned yet, or render a card
+                for each owned item in a grid */}
             {inventory.length === 0 ? (
                 <p className="muted-text">
                     No items in inventory yet. Buy items from the Shop to add them here.
@@ -66,13 +76,14 @@ export default function InventoryView({
             ) : (
                 <div className="shop-grid">
                     {inventory.map((item, idx) => {
-                        // Check whether this item matches the currently equipped avatar or border
+                        // Normalize category/type and check whether this item is currently
+                        // equipped as the active avatar or border on the profile.
                         const category = (item.category || item.type || '').toLowerCase();
                         const isEquipped =
                             (category === 'avatar' && profile?.equippedAvatar === item.name) ||
                             (category === 'border' && profile?.equippedBorder === item.name);
 
-                        // Look up item color from inventory item or shopItems catalog
+                        // Find the matching item in shopItems and resolve its accent color and icon art.
                         const matchedShopItem = shopItems.find(s => s.name === item.name);
                         const accentColor = getItemAccentColor(item, matchedShopItem);
                         const art =
@@ -89,6 +100,7 @@ export default function InventoryView({
                                 <p className="set-meta">{item.category || item.type || 'Item'}</p>
                                 <p className="equipped-text">{art}</p>
                                 <h3>{item.name}</h3>
+                                {/* Equips this item via App.jsx when clicked; disabled when already equipped */}
                                 <button
                                     type="button"
                                     disabled={isEquipped}

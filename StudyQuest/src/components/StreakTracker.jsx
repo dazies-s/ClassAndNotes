@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
-// Return today's date as YYYY-MM-DD using local calendar time
+// Helper function that formats a Date object into a "YYYY-MM-DD" string using the
+// user's local calendar date (year, month, day) rather than UTC so day boundaries
+// match the user's local day.
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -8,39 +10,47 @@ function getLocalDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-// Return yesterday's date key (YYYY-MM-DD) relative to the given date
+// Helper function that returns yesterday's "YYYY-MM-DD" date key relative to the
+// provided date (defaulting to today).
 function getYesterdayKey(date = new Date()) {
   const yesterday = new Date(date);
   yesterday.setDate(yesterday.getDate() - 1);
   return getLocalDateKey(yesterday);
 }
 
-// Syncs the signed-in user's streak and lastActiveDate with PostgreSQL via Express
+// StreakTracker is a headless side-effect component (it renders null) that checks
+// whether the signed-in user has logged activity for today. If not, it calculates
+// the updated streak count (continuing if active yesterday, otherwise resetting to 1)
+// and persists the new streak and lastActiveDate to PostgreSQL via PATCH /api/profile/:id.
 export default function StreakTracker({ profile, loading, onProfileSynced }) {
   useEffect(() => {
-    // Wait until loading finishes and a user profile with an id is present
+    // Skip syncing while initial data is still loading or before a valid user profile exists.
     if (loading || !profile || !profile.id) return;
 
     const todayKey = getLocalDateKey();
 
-    // If the user already checked in today, do nothing
+    // Do nothing if the user's streak has already been recorded for today's date.
     if (profile.lastActiveDate === todayKey) return;
 
     const yesterdayKey = getYesterdayKey();
 
+    // Safely read the user's existing numeric streak count.
     let currentStreak = 0;
     if (typeof profile.streak === 'number') {
       currentStreak = profile.streak;
     }
 
-    // Increment if active yesterday; otherwise start a 1-day streak for today
+    // Increment the streak if the user was active yesterday; otherwise start a fresh 1-day streak.
     let nextStreak = 1;
     if (profile.lastActiveDate === yesterdayKey) {
       nextStreak = currentStreak + 1;
     }
 
+    // AbortController lets cleanup cancel an in-flight request if dependencies change or unmount.
     const controller = new AbortController();
 
+    // Sends the updated streak and today's date to the Express backend and passes
+    // the saved profile back to App.jsx via onProfileSynced.
     async function syncStreak() {
       try {
         const response = await fetch(`/api/profile/${profile.id}`, {
@@ -60,6 +70,7 @@ export default function StreakTracker({ profile, loading, onProfileSynced }) {
           onProfileSynced(updatedProfile);
         }
       } catch (err) {
+        // Ignore intentional aborts during effect cleanup; log genuine network/server errors.
         if (err.name !== 'AbortError') {
           console.error('Failed to sync streak:', err);
         }
@@ -68,10 +79,12 @@ export default function StreakTracker({ profile, loading, onProfileSynced }) {
 
     syncStreak();
 
+    // Clean up and cancel the fetch request if the effect re-runs or the component unmounts.
     return () => {
       controller.abort();
     };
   }, [loading, profile, onProfileSynced]);
 
+  // Renders nothing visible in the DOM; all work happens inside useEffect.
   return null;
 }

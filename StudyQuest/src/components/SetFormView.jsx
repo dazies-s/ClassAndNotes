@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// Creates a blank question object so a new row can be added to the set.
+// Helper function that generates a blank question/answer card with a unique temporary ID
+// so users can append new question rows to a study set.
 function createEmptyQuestion() {
     return {
         id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -9,16 +10,20 @@ function createEmptyQuestion() {
     };
 }
 
-// Form component for creating a new study set or editing an existing one.
+// SetFormView renders the form used to both create a brand-new study set and edit
+// an existing one. It manages form inputs, question ordering/duplication/removal,
+// live card previews, validation errors, and saving back to App.jsx.
 export default function SetFormView({
     mode = 'create',
     initialSet = null,
     onSaveSet,
     onCancel
 }) {
+    // Determines whether the form is editing an existing study set or creating a new one.
     const isEditing = mode === 'edit' && initialSet;
 
-    // Form state for set metadata, question cards, and live preview toggle.
+    // Form state for set metadata (title, category, progress), question cards,
+    // the live preview toggle, and any validation error message.
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState('Computer Science');
     const [progress, setProgress] = useState(0);
@@ -26,7 +31,8 @@ export default function SetFormView({
     const [showPreview, setShowPreview] = useState(true);
     const [formError, setFormError] = useState('');
 
-    // Loads the selected set's details when editing, or resets state when creating.
+    // Populates the form fields with initialSet's values when editing, or resets all
+    // fields back to defaults when switching into "create" mode.
     useEffect(() => {
         if (isEditing) {
             setTitle(initialSet.title || '');
@@ -48,12 +54,12 @@ export default function SetFormView({
         setFormError('');
     }, [isEditing, initialSet]);
 
-    // Adds a new blank question card to the end of the list.
+    // Appends a new blank question-and-answer card to the end of the questions list.
     function handleAddQuestion() {
         setQuestions(prev => [...prev, createEmptyQuestion()]);
     }
 
-    // Copies an existing question card right below itself for faster editing.
+    // Clones an existing question card with a new ID and inserts the copy right below it.
     function handleDuplicateQuestion(indexToCopy) {
         setQuestions(prev => {
             const source = prev[indexToCopy];
@@ -68,7 +74,7 @@ export default function SetFormView({
         });
     }
 
-    // Moves a question card up or down in the list by direction (-1 or +1).
+    // Moves a question card up (-1) or down (+1) in the array while staying within bounds.
     function handleMoveQuestion(index, direction) {
         setQuestions(prev => {
             const targetIndex = index + direction;
@@ -80,7 +86,7 @@ export default function SetFormView({
         });
     }
 
-    // Removes a question card while ensuring at least one card remains.
+    // Deletes a question card at indexToRemove, keeping at least one card in the form.
     function handleRemoveQuestion(indexToRemove) {
         setQuestions(prev => {
             if (prev.length <= 1) return prev;
@@ -88,7 +94,7 @@ export default function SetFormView({
         });
     }
 
-    // Updates a specific field ("question" or "answer") on one question card.
+    // Updates either the "question" or "answer" text on a specific question card.
     function handleQuestionChange(indexToUpdate, field, value) {
         setQuestions(prev =>
             prev.map((item, idx) =>
@@ -97,24 +103,27 @@ export default function SetFormView({
         );
     }
 
-    // Validates inputs and sends POST or PUT payload back to App.jsx.
+    // Validates the set title, category, and non-empty question/answer pairs, then sends
+    // the cleaned payload to App.jsx's onSaveSet handler (which calls POST or PUT).
     async function handleSubmit(e) {
         e.preventDefault();
 
         const trimmedTitle = title.trim();
         const trimmedCategory = category.trim();
 
+        // Require a non-empty study set title before saving.
         if (!trimmedTitle) {
             setFormError('Please enter a study set title.');
             return;
         }
 
+        // Require a non-empty category before saving.
         if (!trimmedCategory) {
             setFormError('Please enter a category.');
             return;
         }
 
-        // Keep only cards where both question and answer have text.
+        // Trim whitespace and filter out incomplete cards that are missing a question or answer.
         const cleanedQuestions = questions
             .map(q => ({
                 ...q,
@@ -123,6 +132,7 @@ export default function SetFormView({
             }))
             .filter(q => q.question && q.answer);
 
+        // Require at least one complete question-and-answer pair.
         if (cleanedQuestions.length === 0) {
             setFormError('Please complete at least one question and answer.');
             return;
@@ -130,6 +140,7 @@ export default function SetFormView({
 
         setFormError('');
 
+        // Build the save payload, including initialSet.id when updating an existing set.
         const payload = {
             ...(isEditing ? { id: initialSet.id } : {}),
             title: trimmedTitle,
@@ -141,12 +152,14 @@ export default function SetFormView({
         await onSaveSet(payload, Boolean(isEditing));
     }
 
+    // Counts how many question cards currently have both a non-empty question and answer.
     const readyCount = questions.filter(
         q => (q.question || '').trim() && (q.answer || '').trim()
     ).length;
 
     return (
         <section className="view-card set-form-card">
+            {/* Top header displaying the form mode, readiness counter, and live preview toggle */}
             <div className="form-top-bar">
                 <div>
                     <h2>{isEditing ? '✏️ Edit Study Set' : '✨ Create Study Set'}</h2>
@@ -155,6 +168,7 @@ export default function SetFormView({
                     </p>
                 </div>
 
+                {/* Toggles the inline question/answer preview box on each card */}
                 <button
                     type="button"
                     onClick={() => setShowPreview(prev => !prev)}
@@ -164,15 +178,17 @@ export default function SetFormView({
                 </button>
             </div>
 
-            {/* Displays validation errors when required fields are blank. */}
+            {/* Displays validation errors when required fields or questions are missing */}
             {formError && (
                 <p role="alert" className="error-banner">
                     {formError}
                 </p>
             )}
 
+            {/* Main study set form for metadata and dynamic question cards */}
             <form onSubmit={handleSubmit} className="set-form">
                 <div className="form-grid-top">
+                    {/* Input for the study set's title */}
                     <div className="form-group">
                         <label htmlFor="set-title">Set Title</label>
                         <input
@@ -185,6 +201,7 @@ export default function SetFormView({
                         />
                     </div>
 
+                    {/* Input for the study set's subject category */}
                     <div className="form-group">
                         <label htmlFor="set-category">Category</label>
                         <input
@@ -198,6 +215,7 @@ export default function SetFormView({
                     </div>
                 </div>
 
+                {/* Section containing the list of editable question cards and "+ Add Question" button */}
                 <div className="questions-section">
                     <div className="questions-header">
                         <h3>Questions ({questions.length})</h3>
@@ -217,6 +235,7 @@ export default function SetFormView({
 
                         return (
                             <div key={q.id || index} className="question-card">
+                                {/* Card header with question number, completion badge, and reorder/delete buttons */}
                                 <div className="question-card-top">
                                     <div className="question-card-title-group">
                                         <strong>Question {index + 1}</strong>
@@ -229,6 +248,7 @@ export default function SetFormView({
                                     </div>
 
                                     <div className="question-card-actions">
+                                        {/* Shifts this question card earlier in the list */}
                                         <button
                                             type="button"
                                             onClick={() => handleMoveQuestion(index, -1)}
@@ -238,6 +258,7 @@ export default function SetFormView({
                                         >
                                             ↑ Up
                                         </button>
+                                        {/* Shifts this question card later in the list */}
                                         <button
                                             type="button"
                                             onClick={() => handleMoveQuestion(index, 1)}
@@ -247,6 +268,7 @@ export default function SetFormView({
                                         >
                                             ↓ Down
                                         </button>
+                                        {/* Duplicates this question card below itself */}
                                         <button
                                             type="button"
                                             onClick={() => handleDuplicateQuestion(index)}
@@ -254,6 +276,7 @@ export default function SetFormView({
                                         >
                                             Duplicate
                                         </button>
+                                        {/* Removes this question card when more than one card exists */}
                                         {questions.length > 1 && (
                                             <button
                                                 type="button"
@@ -266,6 +289,7 @@ export default function SetFormView({
                                     </div>
                                 </div>
 
+                                {/* Side-by-side inputs for entering the question/term and its answer/definition */}
                                 <div className="question-fields-grid">
                                     <div className="form-group">
                                         <label htmlFor={`question-text-${index}`}>
@@ -300,7 +324,7 @@ export default function SetFormView({
                                     </div>
                                 </div>
 
-                                {/* Live card preview showing how the question and answer look. */}
+                                {/* Live card preview showing how the question and answer look */}
                                 {showPreview && (
                                     <div className="question-preview-box">
                                         <span className="preview-label">Preview:</span>{' '}
@@ -314,6 +338,7 @@ export default function SetFormView({
                     })}
                 </div>
 
+                {/* Bottom action bar to submit/save the study set or cancel back to the previous view */}
                 <div className="form-actions">
                     <button type="submit" className="btn btn--md btn--green">
                         {isEditing ? 'Save Changes' : 'Create Study Set'}

@@ -10,16 +10,21 @@
 //
 //
 
+// Single-letter labels for each day of the week starting on Sunday (index 0)
+// through Saturday (index 6).
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-// Builds a 7-day Sunday–Saturday week array showing which days are active
-// based on the player's current streak and lastActiveDate (YYYY-MM-DD).
+// Helper function that calculates which days in the Sunday–Saturday week grid
+// should appear active based on the user's current streak count and lastActiveDate
+// (formatted as YYYY-MM-DD). It only marks days active if the user checked in
+// today or yesterday (offsetFromToday <= 1) so an expired streak lights up correctly.
 function getWeekActivity(streak, lastActiveDate) {
     const today = new Date();
     const todayIndex = today.getDay(); // 0 (Sun) - 6 (Sat)
     const count = Math.max(0, Number(streak) || 0);
 
-    // Determine how many days ago the last check-in happened (0 = today, 1 = yesterday)
+    // Compute how many calendar days passed between lastActiveDate and today
+    // using UTC dates so daylight-saving shifts do not skew the day difference.
     let offsetFromToday = null;
     if (lastActiveDate) {
         const [y, m, d] = lastActiveDate.split('-').map(Number);
@@ -32,6 +37,8 @@ function getWeekActivity(streak, lastActiveDate) {
         offsetFromToday = Math.round((todayUtc - lastUtc) / (1000 * 60 * 60 * 24));
     }
 
+    // Build an object for each day column (S through S) indicating whether it is
+    // today and whether it falls inside the active streak window.
     return DAY_LABELS.map((label, dayIdx) => {
         const daysAgo = todayIndex - dayIdx;
         const isToday = dayIdx === todayIndex;
@@ -47,15 +54,16 @@ function getWeekActivity(streak, lastActiveDate) {
     });
 }
 
-// StreakCard is rendering a Trophy-style streak card 
-// with the live streak count
-// and a 7 day weekly check in tracker for DashboardView.
+// StreakCard renders a Trophy UI-inspired daily login streak widget for DashboardView,
+// showing the numeric day count, status subtitle, and a 7-day weekly check-in row.
 export default function StreakCard({ streak = 0, lastActiveDate = null }) {
+    // Compute the 7 day-of-week entries and normalize streak into a number.
     const days = getWeekActivity(streak, lastActiveDate);
     const count = Number(streak) || 0;
 
     return (
         <div className="stat-box stat-box--streak streak-card">
+            {/* Top summary showing the flame icon, day counter, and streak status message */}
             <div className="streak-card__top">
                 <div>
                     <h3>
@@ -72,6 +80,7 @@ export default function StreakCard({ streak = 0, lastActiveDate = null }) {
             <div className="streak-week" aria-label="Weekly streak progress">
                 {days.map(day => (
                     <div key={day.dayIdx} className="streak-day">
+                        {/* Highlights active streak days with a flame icon and marks today's column */}
                         <span
                             className={`streak-day__dot ${day.isActive ? 'streak-day__dot--active' : ''
                                 } ${day.isToday ? 'streak-day__dot--today' : ''}`}
