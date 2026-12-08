@@ -7,6 +7,43 @@ const PORT = 3001;
 
 app.use(express.json());
 
+// Default free starter cosmetics granted to every user account.
+const STARTER_ITEMS = [
+    {
+        itemId: 'starter-wizard-hat',
+        name: 'Wizard Hat',
+        category: 'Avatar',
+        color: '#7c3aed'
+    },
+    {
+        itemId: 'starter-bronze-frame',
+        name: 'Bronze Frame',
+        category: 'Border',
+        color: '#cd7f32'
+    }
+];
+
+// Ensures a user has Wizard Hat and Bronze Frame in user_inventory so existing
+// and newly created accounts both receive the default free starter items.
+// * This was added to the shop because you were able to buy deafult items.
+async function ensureStarterInventory(userId) {
+    await Promise.all(
+        STARTER_ITEMS.map(async starter => {
+            const existing = await pool.query(
+                'SELECT id FROM user_inventory WHERE user_id = $1 AND item_name = $2',
+                [userId, starter.name]
+            );
+
+            if (existing.rowCount === 0) {
+                await pool.query(
+                    'INSERT INTO user_inventory (user_id, item_id, item_name, item_category, item_color) VALUES ($1, $2, $3, $4, $5)',
+                    [userId, starter.itemId, starter.name, starter.category, starter.color]
+                );
+            }
+        })
+    );
+}
+
 // load one user's profile and inventory rows from PostgreSQL
 async function getUserProfileById(userId) {
     const userResult = await pool.query(
@@ -19,6 +56,10 @@ async function getUserProfileById(userId) {
     }
 
     const user = userResult.rows[0];
+
+    // Backfill default starter items if missing before querying inventory rows.
+    await ensureStarterInventory(user.id);
+
     const invResult = await pool.query(
         'SELECT id, item_id, item_name, item_category, item_color FROM user_inventory WHERE user_id = $1 ORDER BY item_name',
         [user.id]
@@ -149,15 +190,7 @@ app.post('/api/auth/register', async (req, res) => {
         const newUserId = insertResult.rows[0].id;
 
         // Seed default starter items so Wizard Hat and Bronze Frame are already owned
-        await pool.query(
-            'INSERT INTO user_inventory (user_id, item_id, item_name, item_category, item_color) VALUES ($1, $2, $3, $4, $5)',
-            [newUserId, 'starter-wizard-hat', 'Wizard Hat', 'Avatar', '#7c3aed']
-        );
-
-        await pool.query(
-            'INSERT INTO user_inventory (user_id, item_id, item_name, item_category, item_color) VALUES ($1, $2, $3, $4, $5)',
-            [newUserId, 'starter-bronze-frame', 'Bronze Frame', 'Border', '#b45309']
-        );
+        await ensureStarterInventory(newUserId);
 
         const createdProfile = await getUserProfileById(newUserId);
         res.status(201).json(createdProfile);

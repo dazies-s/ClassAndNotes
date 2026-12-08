@@ -37,19 +37,33 @@ export const initialStudySets = [
     }
 ];
 
+// Default free starter cosmetics included automatically for every user profile
+// rather than being sold in the shop.
+export const starterItems = [
+    {
+        id: "starter-wizard-hat",
+        name: "Wizard Hat",
+        category: "Avatar",
+        color: "var(--color-purple)"
+    },
+    {
+        id: "starter-bronze-frame",
+        name: "Bronze Frame",
+        category: "Border",
+        color: "#cd7f32"
+    }
+];
+
 
  //Mock catalog of cosmetics for the 
  // shop view where players spend coins.
 
+// Only paid cosmetics are listed in shopItems; default free items live in starterItems.
 export const shopItems = [
     { id: 1, name: "Cool Glasses", 
         category: "Avatar", 
         price: 200, 
         color: "var(--color-blue)" },
-    { id: 2, name: "Wizard Hat", 
-        category: "Avatar", 
-        price: 300, 
-        color: "var(--color-purple)" },
     { id: 3, name: "Golden Border", 
         category: "Border", 
         price: 175, 

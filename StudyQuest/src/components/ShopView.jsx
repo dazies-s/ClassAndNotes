@@ -9,6 +9,11 @@ export default function ShopView({
     // check whether each shop item has already been bought.
     const inventory = Array.isArray(profile?.inventory) ? profile.inventory : [];
 
+    // Filter out default free starter cosmetics so only paid shop items appear in the store.
+    const paidShopItems = (Array.isArray(shopItems) ? shopItems : []).filter(
+        item => item.name !== 'Wizard Hat' && item.name !== 'Bronze Frame'
+    );
+
     return (
         <div className="view-card">
             {/* Shop header introducing the cosmetic marketplace */}
@@ -19,7 +24,7 @@ export default function ShopView({
 
             {/* Grid of purchasable cosmetic cards */}
             <div className="shop-grid">
-                {shopItems.map(item => {
+                {paidShopItems.map(item => {
                     // Determine whether this cosmetic already exists in the user's inventory
                     // so we can label it as bought and switch the button action to equipping.
                     const isBought = inventory.some(owned => owned.name === item.name);

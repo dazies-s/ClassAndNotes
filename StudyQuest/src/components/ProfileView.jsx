@@ -1,4 +1,4 @@
-import { shopItems } from '../data/mockData';
+import { shopItems, starterItems } from '../data/mockData';
 
 // Lookup map that connects equipped avatar names to emoji display art
 // rendered inside the profile showcase.
@@ -8,9 +8,11 @@ const AVATAR_ART = {
 };
 
 // Helper function that resolves the display color for the user's equipped border.
-// It checks the matched shop item's color first, then checks whether the border name
+// It checks the matched shop/starter item's color first, then checks whether the border name
 // mentions "bronze", and otherwise falls back to the gold theme variable.
 function getBorderColor(borderName, borderItem) {
+    // Use a neutral grey border when unequipped ('None').
+    if (!borderName || borderName === 'None') return 'var(--color-grey)';
     if (borderItem?.color) return borderItem.color;
     if (String(borderName).toLowerCase().includes('bronze')) return '#cd7f32';
     return 'var(--color-gold)';
@@ -25,19 +27,28 @@ export default function ProfileView({
     onGoToShop
 }) {
     // Read equipped cosmetics and study sets safely from props with sensible defaults.
-    const equippedAvatar = profile?.equippedAvatar || 'Wizard Hat';
-    const equippedBorder = profile?.equippedBorder || 'Bronze Frame';
+    // Respect explicit 'None' when the user has unequipped their avatar or border.
+    const equippedAvatar = profile?.equippedAvatar ?? 'Wizard Hat';
+    const equippedBorder = profile?.equippedBorder ?? 'Bronze Frame';
     const sets = Array.isArray(studySets) ? studySets : [];
 
-    // Look up the equipped avatar and border in shopItems so their configured colors
-    // can style the profile badge and showcase border.
-    const avatarItem = shopItems.find(item => item.name === equippedAvatar);
-    const borderItem = shopItems.find(item => item.name === equippedBorder);
+    // Combine starter items and shop items so colors resolve for both default and purchased items.
+    const allCosmetics = [...starterItems, ...shopItems];
 
-    // Resolve the avatar badge color, outer border color, and avatar emoji art.
-    const avatarColor = avatarItem?.color || 'var(--color-purple)';
+    // Look up the equipped avatar and border in allCosmetics so their configured colors
+    // can style the profile badge and showcase border.
+    const avatarItem = allCosmetics.find(item => item.name === equippedAvatar);
+    const borderItem = allCosmetics.find(item => item.name === equippedBorder);
+
+    // Resolve the avatar badge color, outer border color, and avatar emoji art;
+    // show 'None' / neutral placeholder when unequipped.
+    const isAvatarEquipped = Boolean(equippedAvatar) && equippedAvatar !== 'None';
+    const isBorderEquipped = Boolean(equippedBorder) && equippedBorder !== 'None';
+    const avatarColor = isAvatarEquipped
+        ? (avatarItem?.color || 'var(--color-purple)')
+        : 'var(--color-grey)';
     const borderColor = getBorderColor(equippedBorder, borderItem);
-    const avatarArt = AVATAR_ART[equippedAvatar] || '✨';
+    const avatarArt = isAvatarEquipped ? (AVATAR_ART[equippedAvatar] || '✨') : 'None';
 
     return (
         <div className="view-card">
@@ -78,7 +89,10 @@ export default function ProfileView({
                 >
                     <div
                         className="avatar-badge"
-                        style={{ borderColor: avatarColor, fontSize: '3rem' }}
+                        style={{
+                            borderColor: avatarColor,
+                            fontSize: isAvatarEquipped ? '3rem' : '1rem'
+                        }}
                     >
                         {avatarArt}
                     </div>
@@ -87,10 +101,10 @@ export default function ProfileView({
                 <div>
                     <h3>{profile?.username}</h3>
                     <p className="equipped-text">
-                        Equipped Avatar: {equippedAvatar}
+                        Equipped Avatar: {equippedAvatar || 'None'}
                     </p>
                     <p className="equipped-text">
-                        Equipped Border: {equippedBorder}
+                        Equipped Border: {equippedBorder || 'None'}
                     </p>
                     <p>Coins Available: 🪙 {profile?.coins ?? 0}</p>
                 </div>

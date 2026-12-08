@@ -11,7 +11,23 @@ import MatchGameView from './components/MatchGameView';
 import ShopView from './components/ShopView';
 import InventoryView from './components/InventoryView';
 import ProfileView from './components/ProfileView';
-import { shopItems } from './data/mockData';
+import { shopItems, starterItems } from './data/mockData';
+
+// Helper that merges default starter cosmetics into inventory in React state
+// without duplicating items already owned.
+function mergeStarterInventory(rawInventory) {
+  const baseInventory = Array.isArray(rawInventory) ? rawInventory : [];
+  const merged = [...baseInventory];
+
+  starterItems.forEach(starter => {
+    const alreadyOwned = merged.some(owned => owned.name === starter.name);
+    if (!alreadyOwned) {
+      merged.push(starter);
+    }
+  });
+
+  return merged;
+}
 
 // App is the top-level container for StudyQuest. It holds shared application state
 // (authentication, active screen, user profile, study sets, active game/edit state,
@@ -69,7 +85,11 @@ export default function App() {
         const profileData = await profileRes.json();
         const setsData = await setsRes.json();
 
-        setProfile(profileData);
+        // Ensure default free starter items are present in profile inventory.
+        setProfile({
+          ...profileData,
+          inventory: mergeStarterInventory(profileData.inventory)
+        });
         setStudySets(setsData);
         setSelectedSetId(null);
         setEditingSet(null);
@@ -97,7 +117,11 @@ export default function App() {
   // Called by WelcomeView after login or account registration succeeds: stores the
   // returned user profile and sets userId to trigger initial data loading.
   function handleAuthenticated(userProfile) {
-    setProfile(userProfile);
+    // Include starter items right away on login/registration.
+    setProfile({
+      ...userProfile,
+      inventory: mergeStarterInventory(userProfile.inventory)
+    });
     setUserId(userProfile.id);
   }
 
@@ -253,8 +277,13 @@ export default function App() {
     if (!response.ok) throw new Error('Could not update profile');
 
     const updatedProfile = await response.json();
-    setProfile(updatedProfile);
-    return updatedProfile;
+    // Preserve merged starter items on the returned profile state.
+    const normalizedProfile = {
+      ...updatedProfile,
+      inventory: mergeStarterInventory(updatedProfile.inventory)
+    };
+    setProfile(normalizedProfile);
+    return normalizedProfile;
   }
 
   // Adds earned coins (such as from quiz answers or matching games) to the user's profile
@@ -284,10 +313,11 @@ export default function App() {
     const category = rawCategory.toLowerCase();
     const updates = {};
 
+    // Toggle between equipping the item and setting 'None' when already equipped.
     if (category === 'avatar') {
-      updates.equippedAvatar = item.name;
+      updates.equippedAvatar = profile.equippedAvatar === item.name ? 'None' : item.name;
     } else if (category === 'border') {
-      updates.equippedBorder = item.name;
+      updates.equippedBorder = profile.equippedBorder === item.name ? 'None' : item.name;
     }
 
     try {
@@ -303,10 +333,8 @@ export default function App() {
   async function handleBuyItem(item) {
     if (!profile) return;
 
-    let currentInventory = [];
-    if (Array.isArray(profile.inventory)) {
-      currentInventory = profile.inventory;
-    }
+    // Start from inventory including default starter items.
+    const currentInventory = mergeStarterInventory(profile.inventory);
 
     // If the user already owns this item, equip it instead of charging coins again.
     const alreadyOwned = currentInventory.some(
