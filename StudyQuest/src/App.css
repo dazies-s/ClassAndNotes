@@ -170,6 +170,26 @@
   border: 2px solid var(--color-purple);
 }
 
+/* Red flash animation when a wrong answer choice is selected */
+@keyframes wrongAnswerFlash {
+  0%, 100% {
+    background-color: #991b1b;
+    border-color: var(--color-red);
+  }
+  50% {
+    background-color: var(--color-red);
+    border-color: #fca5a5;
+  }
+}
+
+/* Highlights and flashes the selected wrong answer button red */
+.choice-btn--wrong {
+  background-color: var(--color-red);
+  border: 2px solid #fca5a5;
+  color: #fff;
+  animation: wrongAnswerFlash 0.25s ease-in-out 2;
+}
+
 /* Profile & Study sets */
 .profile-header {
   display: flex;
@@ -505,6 +525,18 @@
 
 .match-card--flipped small {
   color: #dbeafe;
+}
+
+/* Flashes mismatched cards red before flipping them face-down */
+.match-card--wrong {
+  background-color: var(--color-red);
+  border-color: #fca5a5;
+  color: #ffffff;
+  animation: wrongAnswerFlash 0.25s ease-in-out 2;
+}
+
+.match-card--wrong small {
+  color: #fee2e2;
 }
 
 .match-card--matched {

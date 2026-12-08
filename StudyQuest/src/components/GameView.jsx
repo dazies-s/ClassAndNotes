@@ -88,6 +88,12 @@ export default function GameView({
     // Stores the text of the choice button currently highlighted by the user.
     const [selectedAnswer, setSelectedAnswer] = useState('');
 
+    // Stores the wrong answer choice to flash red when submitted incorrectly.
+    const [wrongAnswer, setWrongAnswer] = useState('');
+
+    // Prevents double-submitting while the wrong-answer flash/feedback runs.
+    const [isEvaluating, setIsEvaluating] = useState(false);
+
     // Counts how many questions the player has answered correctly in this session.
     const [correctCount, setCorrectCount] = useState(0);
 
@@ -105,6 +111,8 @@ export default function GameView({
     useEffect(() => {
         setCorrectCount(0);
         setSelectedAnswer('');
+        setWrongAnswer('');
+        setIsEvaluating(false);
     }, [selectedSetId]);
 
     // Safely look up the active question object at questionIndex inside selectedSet.
@@ -119,6 +127,8 @@ export default function GameView({
         const nextChoices = buildRandomizedChoices(currentQ, selectedSet, studySets);
         setChoices(nextChoices);
         setSelectedAnswer('');
+        setWrongAnswer('');
+        setIsEvaluating(false);
     }, [currentQ, selectedSet, studySets]);
 
     // Fallback screen shown if the user opens GameView without selecting a valid set
@@ -161,6 +171,11 @@ export default function GameView({
     // updates mastery progress in PostgreSQL via App.jsx, and moves to the next question
     // or finishes the round.
     async function handleSubmitAnswer() {
+        // Ignore clicks while a wrong-answer flash is already playing.
+        if (isEvaluating) {
+            return;
+        }
+
         // Prevent submitting before the player clicks one of the choice buttons.
         if (!selectedAnswer) {
             alert('Please select an answer first!');
@@ -175,7 +190,7 @@ export default function GameView({
         }
 
         // If correct, increment session score, award 30 coins via PATCH /api/profile,
-        // and notify the player; otherwise show the right answer.
+        // and notify the player; otherwise flash the chosen wrong answer red first.
         if (isCorrect) {
             setCorrectCount(nextCorrectCount);
             if (onEarnCoins) {
@@ -183,7 +198,13 @@ export default function GameView({
             }
             alert('Correct! +30 Coins earned!');
         } else {
+            // Highlight and flash the selected wrong choice red before showing the alert.
+            setWrongAnswer(selectedAnswer);
+            setIsEvaluating(true);
+            await new Promise(resolve => setTimeout(resolve, 450));
             alert(`Wrong answer! Correct answer: ${currentQ.answer}`);
+            setWrongAnswer('');
+            setIsEvaluating(false);
         }
 
         // Calculate mastery percentage from correct answers so far and keep the
@@ -228,7 +249,10 @@ export default function GameView({
             <div className="choices-list">
                 {choices.map((choice, idx) => {
                     let buttonClass = 'choice-btn';
-                    if (selectedAnswer === choice) {
+                    // Apply red flash class when this option was submitted as wrong.
+                    if (wrongAnswer === choice) {
+                        buttonClass = 'choice-btn choice-btn--wrong';
+                    } else if (selectedAnswer === choice) {
                         buttonClass = 'choice-btn choice-btn--selected';
                     }
 
@@ -236,8 +260,11 @@ export default function GameView({
                         <button
                             key={idx}
                             type="button"
-                            // Marks this option as the player's currently selected answer
-                            onClick={() => setSelectedAnswer(choice)}
+                            // Marks this option as the player's currently selected answer and clears any prior red flash
+                            onClick={() => {
+                                setWrongAnswer('');
+                                setSelectedAnswer(choice);
+                            }}
                             className={buttonClass}
                         >
                             {choice}

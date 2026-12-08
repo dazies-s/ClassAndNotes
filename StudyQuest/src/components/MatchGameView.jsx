@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
 
+// Helper function that shuffles an array evenly without mutating the original input array.
+function shuffleDeck(items) {
+  const deck = items.slice();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = deck[i];
+    deck[i] = deck[j];
+    deck[j] = temp;
+  }
+  return deck;
+}
+
 // Helper function that turns a study set's questions into paired Question and Answer cards
 // and shuffles them so players have to match prompts to their corresponding answers.
 function buildShuffledCards(studySet) {
@@ -32,18 +44,9 @@ function buildShuffledCards(studySet) {
     });
   });
 
-  // Copy and shuffle the deck using a random comparator with if / else so card
-  // positions vary every game without mutating the original array.
-  const shuffled = rawCards.slice();
-  shuffled.sort(() => {
-    const r = Math.random();
-    if (r < 0.5) {
-      return -1;
-    }
-    return 1;
-  });
-
-  return shuffled;
+  // Run two shuffle passes so pairs are thoroughly scattered across the board.
+  const firstPass = shuffleDeck(rawCards);
+  return shuffleDeck(firstPass);
 }
 
 // MatchGameView renders the interactive memory/matching card game for a selected study set.
@@ -61,6 +64,8 @@ export default function MatchGameView({
   const [cards, setCards] = useState([]);
   // Tracks the cardIds of up to two face-up cards currently being compared.
   const [flippedIds, setFlippedIds] = useState([]);
+  // Tracks cardIds of a non-matching pair so they flash red before flipping back.
+  const [wrongIds, setWrongIds] = useState([]);
   // Tracks the cardIds of all pairs that have already been successfully matched.
   const [matchedIds, setMatchedIds] = useState([]);
   // Counts how many pair attempts (moves) the player has made in this round.
@@ -75,6 +80,7 @@ export default function MatchGameView({
       setActiveSetId(null);
       setCards([]);
       setFlippedIds([]);
+      setWrongIds([]);
       setMatchedIds([]);
       setMoves(0);
       setRewarded(false);
@@ -85,6 +91,7 @@ export default function MatchGameView({
       setActiveSetId(selectedSet.id);
       setCards(buildShuffledCards(selectedSet));
       setFlippedIds([]);
+      setWrongIds([]);
       setMatchedIds([]);
       setMoves(0);
       setRewarded(false);
@@ -92,7 +99,7 @@ export default function MatchGameView({
   }, [selectedSet, activeSetId]);
 
   // Evaluates two flipped cards: if one is a Question and one is its matching Answer
-  // (same pairKey, different kind), they stay matched; otherwise they flip back after 900ms.
+  // (same pairKey, different kind), they stay matched; otherwise they flash red and flip back after 900ms.
   useEffect(() => {
     if (flippedIds.length !== 2) {
       return;
@@ -104,19 +111,25 @@ export default function MatchGameView({
     // Guard against stale IDs if cards changed mid-flip.
     if (!firstCard || !secondCard) {
       setFlippedIds([]);
+      setWrongIds([]);
       return;
     }
 
     // Check whether the two cards belong to the same question/answer pair.
     if (firstCard.pairKey === secondCard.pairKey && firstCard.kind !== secondCard.kind) {
       setMatchedIds(prev => [...prev, firstCard.cardId, secondCard.cardId]);
+      setWrongIds([]);
       setFlippedIds([]);
       return;
     }
 
+    // Mark both non-matching flipped cards as wrong so they flash red.
+    setWrongIds([firstCard.cardId, secondCard.cardId]);
+
     // Schedule flipping mismatched cards back down and clean up the timer if unmounted
     // or if flippedIds changes early.
     const timerId = setTimeout(() => {
+      setWrongIds([]);
       setFlippedIds([]);
     }, 900);
 
@@ -185,6 +198,7 @@ export default function MatchGameView({
   function handleRestart() {
     setCards(buildShuffledCards(selectedSet));
     setFlippedIds([]);
+    setWrongIds([]);
     setMatchedIds([]);
     setMoves(0);
     setRewarded(false);
@@ -219,13 +233,16 @@ export default function MatchGameView({
       <div className="match-grid">
         {cards.map(card => {
           const isFlipped = flippedIds.includes(card.cardId);
+          const isWrong = wrongIds.includes(card.cardId);
           const isMatched = matchedIds.includes(card.cardId);
           const isFaceUp = isFlipped || isMatched;
 
-          // Choose CSS styling based on whether the card is matched, currently flipped, or face-down.
+          // Choose CSS styling based on whether the card is matched, wrong, currently flipped, or face-down.
           let cardClass = 'match-card';
           if (isMatched) {
             cardClass = 'match-card match-card--matched';
+          } else if (isWrong) {
+            cardClass = 'match-card match-card--wrong';
           } else if (isFlipped) {
             cardClass = 'match-card match-card--flipped';
           }
